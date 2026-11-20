@@ -1,0 +1,12 @@
+openapi: 3.0.3
+
+info:
+  title: HardwareTelemetry Redfish Models
+  version: 1.0.0
+
+paths: {}
+
+components:
+  schemas:
+    ComputerSystem:
+      $ref: './ComputerSystem.v1_0_0.yaml#/components/schemas/ComputerSystem_v1_0_0_ComputerSystem'

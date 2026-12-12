@@ -1,5 +1,7 @@
 #include "discovery/Discovery.h"
 
+#include <optional>
+
 #include <algorithm>
 #include <cctype>
 
@@ -79,18 +81,23 @@ std::vector<DiscoveredInstance> discoverProcessors(const Platform& platform)
         instance.id = "CPU" + std::to_string(package);
         instance.name = "Processor " + std::to_string(package);
         std::string list;
-        bool anyOnline = false;
+        std::optional<unsigned> firstOnline;
         for (unsigned cpu : members) {
             list += (list.empty() ? "" : ",") + std::to_string(cpu);
             // Former API: one resource per logical CPU, Id = CPU number.
             instance.aliases.push_back(std::to_string(cpu));
             const auto online = readText(platform.fs, "/sys/devices/system/cpu/cpu" + std::to_string(cpu) + "/online");
-            if (!online.ok() || std::get<std::string>(online.value) != "0")
-                anyOnline = true;  // cpu0 often has no "online" file: always online
+            // cpu0 often has no "online" file because it cannot be offlined.
+            if (!firstOnline && (!online.ok() || std::get<std::string>(online.value) != "0"))
+                firstOnline = cpu;
         }
+        // Per-package files (cpufreq, thermal_throttle) are read through an
+        // online CPU: an offline CPU hides its cpufreq and topology directories.
+        const unsigned representative = firstOnline.value_or(members.front());
         instance.vars = {{"package", std::to_string(package)},
                          {"cpus", list},
-                         {"firstCpu", "cpu" + std::to_string(members.front())}};
+                         {"firstCpu", "cpu" + std::to_string(representative)}};
+        const bool anyOnline = firstOnline.has_value();
         instance.state = anyOnline ? "Enabled" : "Disabled";
         instances.push_back(std::move(instance));
     }

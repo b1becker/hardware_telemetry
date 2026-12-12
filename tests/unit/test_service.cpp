@@ -106,6 +106,67 @@ TEST(pi_processors_are_physical_packages)
     CHECK_EQ(processors[0].aliases.size(), std::size_t(4));
 }
 
+TEST(two_socket_processors)
+{
+    // Package 0: cpu0, cpu1.  Package 1: cpu2 (offline), cpu3.
+    TempTree tree;
+    tree.write("/sys/devices/system/cpu/present", "0-3\n");
+    const char* packages[] = {"0", "0", "1", "1"};
+    for (int cpu = 0; cpu < 4; ++cpu) {
+        const std::string dir = "/sys/devices/system/cpu/cpu" + std::to_string(cpu);
+        if (cpu != 2)
+            tree.write(dir + "/topology/physical_package_id", std::string(packages[cpu]) + "\n");
+        if (cpu > 0)
+            tree.write(dir + "/online", cpu == 2 ? "0\n" : "1\n");
+    }
+    FixturePlatform host(tree.root());
+    const auto processors = discoverProcessors(host.platform);
+    CHECK_EQ(processors.size(), std::size_t(2));
+    CHECK_EQ(processors[0].id, std::string("CPU0"));
+    CHECK_EQ(processors[0].vars.at("cpus"), std::string("0,1"));
+    // cpu2 is offline and hides its topology: with two packages its package
+    // cannot be determined, so it is not attributed to either.
+    CHECK_EQ(processors[1].id, std::string("CPU1"));
+    CHECK_EQ(processors[1].vars.at("cpus"), std::string("3"));
+    CHECK_EQ(processors[1].vars.at("firstCpu"), std::string("cpu3"));
+    CHECK_EQ(processors[1].state, std::string("Enabled"));
+
+    ResourceService service(shippedConfig(), host.platform);
+    const HttpResult moved = service.get("/redfish/v1/Systems/1/Processors/3");
+    CHECK_EQ(moved.status, 301);
+    CHECK_EQ(moved.headers[0].second, std::string("/redfish/v1/Systems/1/Processors/CPU1"));
+    CHECK_EQ(service.get("/redfish/v1/Systems/1/Processors/2").status, 404);
+}
+
+TEST(offline_first_cpu_is_not_representative)
+{
+    // One package; cpu0 reports offline, so per-package files come from cpu1.
+    TempTree tree;
+    tree.write("/sys/devices/system/cpu/present", "0-1\n");
+    tree.write("/sys/devices/system/cpu/cpu0/online", "0\n");
+    tree.write("/sys/devices/system/cpu/cpu1/online", "1\n");
+    tree.write("/sys/devices/system/cpu/cpu1/topology/physical_package_id", "0\n");
+    FixturePlatform host(tree.root());
+    const auto processors = discoverProcessors(host.platform);
+    CHECK_EQ(processors.size(), std::size_t(1));
+    CHECK_EQ(processors[0].vars.at("cpus"), std::string("0,1"));
+    CHECK_EQ(processors[0].vars.at("firstCpu"), std::string("cpu1"));
+}
+
+TEST(all_offline_package_is_disabled)
+{
+    TempTree tree;
+    tree.write("/sys/devices/system/cpu/present", "0-1\n");
+    tree.write("/sys/devices/system/cpu/cpu0/topology/physical_package_id", "0\n");
+    tree.write("/sys/devices/system/cpu/cpu1/topology/physical_package_id", "1\n");
+    tree.write("/sys/devices/system/cpu/cpu1/online", "0\n");
+    FixturePlatform host(tree.root());
+    const auto processors = discoverProcessors(host.platform);
+    CHECK_EQ(processors.size(), std::size_t(2));
+    CHECK_EQ(processors[0].state, std::string("Enabled"));
+    CHECK_EQ(processors[1].state, std::string("Disabled"));
+}
+
 TEST(service_root)
 {
     FixturePlatform pi(kSource + "/tests/fixtures/raspberry_pi");

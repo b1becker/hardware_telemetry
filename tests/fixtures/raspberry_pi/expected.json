@@ -1,0 +1,59 @@
+{
+  "_comment": "Exact responses expected from this fixture tree (tests/integration/run_integration.py). Values trace to files under this directory; see tests/fixtures/README.md.",
+  "resources": {
+    "/redfish/v1": {
+      "present": { "Id": "RootService", "RedfishVersion": "1.6.0", "UUID": "f4d0a33b-db81-5ab8-a079-bf39447b9426" },
+      "absent": ["SessionService", "AccountService", "UpdateService", "Managers"]
+    },
+    "/redfish/v1/Systems": { "members": ["/redfish/v1/Systems/1"] },
+    "/redfish/v1/Systems/1": {
+      "present": {
+        "UUID": "3f2b8c1e-5d4a-4e6b-9c7d-1a2b3c4d5e6f",
+        "Manufacturer": "Raspberry Pi",
+        "Model": "Raspberry Pi 3 Model B Rev 1.2",
+        "SerialNumber": "00000000a1b2c3d4",
+        "HostName": "lemon01",
+        "LastResetTime": "2026-10-29T04:14:49Z",
+        "SystemType": "Physical",
+        "Status.State": "Enabled"
+      },
+      "absent": ["BiosVersion", "Status.Health", "Memory", "Storage", "EthernetInterfaces"]
+    },
+    "/redfish/v1/Chassis": { "members": ["/redfish/v1/Chassis/1"] },
+    "/redfish/v1/Chassis/1": {
+      "present": {
+        "Manufacturer": "Raspberry Pi",
+        "Model": "Raspberry Pi 3 Model B Rev 1.2",
+        "SerialNumber": "00000000a1b2c3d4",
+        "ChassisType": "Card"
+      },
+      "absent": ["Sensors", "NetworkAdapters", "Thermal", "Power"]
+    },
+    "/redfish/v1/Systems/1/Processors": { "members": ["/redfish/v1/Systems/1/Processors/CPU0"] },
+    "/redfish/v1/Systems/1/Processors/CPU0": {
+      "present": {
+        "Manufacturer": "ARM Limited",
+        "Model": "Cortex-A53",
+        "ProcessorArchitecture": "ARM",
+        "InstructionSet": "ARM-A64",
+        "ProcessorType": "CPU",
+        "TotalCores": 4,
+        "TotalThreads": 4,
+        "MaxSpeedMHz": 1200,
+        "OperatingSpeedMHz": 1200,
+        "Throttled": false,
+        "ThrottleCauses": []
+      }
+    },
+    "/redfish/v1/Systems/1/Processors/CPU0/ProcessorMetrics": {
+      "present": { "Id": "ProcessorMetrics", "OperatingSpeedMHz": 1200 },
+      "absent": ["ThermalLimitThrottleDuration", "PowerLimitThrottleDuration"]
+    },
+    "/redfish/v1/Systems/1/Processors/4": { "status": 404 },
+    "/redfish/v1/Systems/1/Memory": { "status": 404 }
+  },
+  "redirects": {
+    "/redfish/v1/Systems/1/Processors/0": "/redfish/v1/Systems/1/Processors/CPU0",
+    "/redfish/v1/Systems/1/Processors/3": "/redfish/v1/Systems/1/Processors/CPU0"
+  }
+}

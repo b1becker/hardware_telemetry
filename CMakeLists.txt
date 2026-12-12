@@ -41,11 +41,11 @@ add_library(hwtel_core STATIC
     src/telemetry/Functions.cpp
     src/redfish/Json.cpp
     src/redfish/ResourceRegistry.cpp
+    src/telemetry/Health.cpp
+    src/platform/Log.cpp
+    src/redfish/ResourceService.cpp
+    src/discovery/Discovery.cpp
     src/app/Configuration.cpp
-    # Legacy collectors, still used by main.cpp until the registry migration.
-    src/collectors/SysInfoCollector.cpp
-    src/collectors/ProcessorCollector.cpp
-    src/collectors/ChassisCollector.cpp
 )
 target_include_directories(hwtel_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(hwtel_core PUBLIC Crow::Crow Threads::Threads)
@@ -55,18 +55,44 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(hwtel_core PRIVATE -Wall -Wextra)
 endif()
 
-add_executable(hardware-telemetry main.cpp)
+add_executable(hardware-telemetry src/main.cpp)
 target_link_libraries(hardware-telemetry PRIVATE hwtel_core)
 
 # ---------------------------------------------------------------------------
 if(HWTEL_BUILD_TESTS)
     enable_testing()
 
-    foreach(test_name platform transforms registry)
+    foreach(test_name platform transforms registry service)
         add_executable(test_${test_name} tests/unit/test_${test_name}.cpp)
         target_link_libraries(test_${test_name} PRIVATE hwtel_core)
         target_include_directories(test_${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/unit)
         target_compile_definitions(test_${test_name} PRIVATE HWTEL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
         add_test(NAME unit.${test_name} COMMAND test_${test_name})
     endforeach()
+
+    # HTTP-level tests: start the daemon on a free port against each fixture.
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_FOUND)
+        foreach(fixture raspberry_pi intel_nuc)
+            add_test(NAME integration.${fixture}
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/run_integration.py
+                             --binary $<TARGET_FILE:hardware-telemetry>
+                             --root ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/${fixture}
+                             --config-dir ${CMAKE_CURRENT_SOURCE_DIR}/config)
+            # Every served response vs. the pinned DMTF schemas (skipped without them).
+            add_test(NAME schema.responses.${fixture}
+                     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/schema/validate_responses.py
+                             --binary $<TARGET_FILE:hardware-telemetry>
+                             --root ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/${fixture}
+                             --config-dir ${CMAKE_CURRENT_SOURCE_DIR}/config
+                             --schemas ${CMAKE_CURRENT_SOURCE_DIR}/tests/schema/dsp8010/json-schema)
+            set_tests_properties(schema.responses.${fixture} PROPERTIES SKIP_RETURN_CODE 77)
+        endforeach()
+        # Registry vs. DMTF schemas; skipped (exit 77) until
+        # tests/schema/fetch_schemas.sh has downloaded the pinned bundle.
+        add_test(NAME schema.registry
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/schema/check_registry.py
+                         ${CMAKE_CURRENT_SOURCE_DIR}/config ${CMAKE_CURRENT_SOURCE_DIR}/tests/schema/dsp8010/json-schema)
+        set_tests_properties(schema.registry PROPERTIES SKIP_RETURN_CODE 77)
+    endif()
 endif()

@@ -16,6 +16,7 @@ asserted.  Without it (live hardware) only structural invariants are checked.
 """
 
 import argparse
+import urllib.parse
 import concurrent.futures
 import json
 import os
@@ -65,9 +66,9 @@ def request_no_redirect(base, path):
     opener = urllib.request.build_opener(NoRedirect)
     try:
         with opener.open(base + path, timeout=5) as resp:
-            return resp.status, dict(resp.headers)
+            return resp.status, {k.lower(): v for k, v in resp.headers.items()}
     except urllib.error.HTTPError as err:
-        return err.code, dict(err.headers)
+        return err.code, {k.lower(): v for k, v in err.headers.items()}
 
 
 # --------------------------------------------------------------------------
@@ -100,7 +101,8 @@ def check_resource(base, path, seen):
             check(len(ids) == len(set(ids)), f"{path}: duplicate members")
     else:
         check(isinstance(doc.get("Id"), str) and doc["Id"], f"{path}: Id missing")
-        check(path.rstrip("/").endswith("/" + doc.get("Id", "?")),
+        # The service root's Id is conventionally "RootService", not "v1".
+        check(path.rstrip("/") == "/redfish/v1" or path.rstrip("/").endswith("/" + doc.get("Id", "?")),
               f"{path}: Id {doc.get('Id')!r} does not match URI")
     return doc
 
@@ -230,8 +232,10 @@ def fixture_tests(base, expectations):
     for uri, location in expectations.get("redirects", {}).items():
         status, headers = request_no_redirect(base, uri)
         check(status == 301, f"GET {uri} -> {status}, expected 301")
-        check(headers.get("Location") == location,
-              f"{uri} redirects to {headers.get('Location')!r}, expected {location!r}")
+        # Crow makes a relative Location absolute (http[s]://<Host>/...).
+        actual = urllib.parse.urlsplit(headers.get("location") or "").path
+        check(actual == location,
+              f"{uri} redirects to {headers.get('location')!r}, expected {location!r}")
 
 
 # --------------------------------------------------------------------------

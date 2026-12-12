@@ -2,3 +2,4 @@ build/
 cmake-build-*/
 .DS_Store
 __pycache__/
+tests/schema/dsp8010/

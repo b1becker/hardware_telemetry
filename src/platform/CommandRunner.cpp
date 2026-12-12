@@ -33,6 +33,8 @@ const std::map<std::string, std::vector<std::string>>& defaultCommandAllowlist()
     static const std::map<std::string, std::vector<std::string>> allowlist = {
         // Raspberry Pi firmware interface (throttling flags).
         {"vcgencmd", {"/usr/bin/vcgencmd", "/opt/vc/bin/vcgencmd"}},
+        // Permanent MAC address (ethtool -P <interface>).
+        {"ethtool", {"/usr/sbin/ethtool", "/sbin/ethtool"}},
         // NVMe SMART log (pending: not yet used by any implemented property).
         {"nvme", {"/usr/sbin/nvme", "/usr/bin/nvme"}},
     };

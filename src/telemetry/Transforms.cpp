@@ -464,6 +464,26 @@ TransformRegistry makeBuiltin()
         return in.failed(Availability::Unavailable, "duplex " + *value);
     }, "/sys/class/net/<if>/duplex -> FullDuplex boolean");
 
+    r.add("rotational_to_media_type", [](const CollectionResult& in) -> CollectionResult {
+        const auto value = text(in);
+        if (value && *value == "0")
+            return in.withValue(std::string("SSD"));
+        if (value && *value == "1")
+            return in.withValue(std::string("HDD"));
+        return in.failed(Availability::InvalidData, "rotational flag " + describe(in.value));
+    }, "/sys/block/<dev>/queue/rotational -> Drive.MediaType");
+
+    r.add("ethtool_permanent_address", [](const CollectionResult& in) -> CollectionResult {
+        const auto value = text(in);
+        const std::string prefix = "Permanent address:";
+        if (!value || !startsWith(*value, prefix))
+            return in.failed(Availability::InvalidData, "unexpected ethtool -P output " + describe(in.value));
+        const std::string address(trim(value->substr(prefix.size())));
+        if (address == "not set")
+            return in.failed(Availability::Unsupported, "no permanent address");
+        return TransformRegistry::builtin().apply({"mac_address"}, in.withValue(address));
+    }, "'ethtool -P' output -> permanent MAC address");
+
     const auto throttledFlags = [](const CollectionResult& in) -> std::optional<std::uint64_t> {
         const auto value = text(in);
         if (!value || !startsWith(*value, "throttled="))

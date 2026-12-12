@@ -1,0 +1,984 @@
+{
+  "$comment": "Telemetry lookup table. One entry per checklist property type (redfish-data-collection-checklist, 2026-10-25), keyed by Redfish resource type and dotted property path. Sources are tried in order; the first Available result wins. 'nullable' comes from the pinned DMTF 2026.2 schema and is checked by tests/schema/check_registry.py. verification: verified = seen on real target hardware (temp/results.txt for raspberry_pi), absent = audited and not present, fixture = only exercised by a synthetic fixture, untested = no evidence yet.",
+  "formatVersion": 1,
+  "refreshIntervals": {
+    "inventory": 0,
+    "cpu": 2,
+    "sensor": 2,
+    "network": 2,
+    "storage_io": 5,
+    "nvme_smart": 60,
+    "memory_ecc": 30
+  },
+  "resources": {
+    "ServiceRoot": {
+      "UUID": {
+        "checklist": "3",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "fixture", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/etc/hardware-telemetry/service-uuid", "transform": "uuid",
+            "note": "Optional explicitly provisioned service UUID." },
+          { "reader": "function", "function": "derived_service_uuid",
+            "note": "UUIDv5 of ComputerSystem.UUID: stable across restarts without writing state." }
+        ],
+        "notes": "Stable as long as the system UUID is stable."
+      }
+    },
+
+    "ComputerSystem": {
+      "UUID": {
+        "checklist": "4.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "fixture", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/dmi/id/product_uuid", "transform": "uuid",
+            "note": "SMBIOS system UUID. Readable by root only on most distributions; the daemon falls back when denied." },
+          { "reader": "file", "path": "/etc/hardware-telemetry/system-uuid", "transform": "uuid",
+            "note": "Persistently provisioned UUID (deploy.sh creates it). Used on devices without DMI, e.g. Raspberry Pi." }
+        ],
+        "notes": "Raspberry Pi has no platform UUID (no DMI); the board serial is not a UUID, so a provisioned UUID is used."
+      },
+      "Manufacturer": {
+        "checklist": "4.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/dmi/id/sys_vendor", "transform": "dmi_text" },
+          { "reader": "file", "path": "/sys/firmware/devicetree/base/model", "transform": "dt_model_to_manufacturer", "verified": true,
+            "note": "Device-tree model string prefix; only Raspberry Pi boards are mapped." }
+        ]
+      },
+      "Model": {
+        "checklist": "4.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/dmi/id/product_name", "transform": "dmi_text" },
+          { "reader": "file", "path": "/sys/firmware/devicetree/base/model", "transform": "text", "verified": true }
+        ]
+      },
+      "SerialNumber": {
+        "checklist": "4.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/dmi/id/product_serial", "transform": "dmi_text",
+            "note": "Root-only (0400) on most distributions: reported as null (permission denied) when the daemon is not root." },
+          { "reader": "file", "path": "/sys/firmware/devicetree/base/serial-number", "transform": "text", "verified": true }
+        ]
+      },
+      "HostName": {
+        "checklist": "4.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "network",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "fixture", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/proc/sys/kernel/hostname", "transform": "text",
+            "note": "Same value as gethostname(2); a file so it can be mocked." }
+        ],
+        "notes": "Not cached as inventory because the host name can be changed at runtime."
+      },
+      "BiosVersion": {
+        "checklist": "4.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "absent", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/dmi/id/bios_version", "transform": "dmi_text" }
+        ],
+        "notes": "Raspberry Pi has no DMI. Candidate (not implemented, output format unverified): 'vcgencmd version' firmware build, which is the Pi's primary system firmware."
+      },
+      "MemorySummary.TotalSystemMemoryGiB": {
+        "checklist": "4.1",
+        "requirement": "Required",
+        "type": "number",
+        "nullable": true,
+        "unit": "GiB",
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "key_value", "path": "/proc/meminfo", "key": "MemTotal", "separator": ":", "transform": "kib_to_gib", "verified": true,
+            "note": "MemTotal is OS-usable RAM: it excludes firmware/GPU-reserved memory (a 1 GB Pi 3 reports ~0.88 GiB). The schema describes the property as OS-accessible memory, which matches." }
+        ]
+      },
+      "LastResetTime": {
+        "checklist": "4.1",
+        "requirement": "Required",
+        "type": "date-time",
+        "nullable": false,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "key_value", "path": "/proc/stat", "key": "btime", "separator": " ", "transform": "unix_to_iso8601", "verified": true,
+            "note": "Boot time in seconds since the epoch. Cumulative counters reset at this time." }
+        ],
+        "notes": "On boards without an RTC (Raspberry Pi) btime is only correct once NTP has set the clock before boot completes."
+      },
+      "SystemType": {
+        "checklist": "-",
+        "requirement": "Supplementary",
+        "type": "enum",
+        "enum": ["Physical", "Virtual", "OS", "PhysicallyPartitioned", "VirtuallyPartitioned", "Composed", "DPU"],
+        "nullable": false,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "fixture", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "constant", "value": "Physical",
+            "note": "Retained from the original implementation: the service describes the physical device it runs on." }
+        ]
+      }
+    },
+
+    "Chassis": {
+      "Manufacturer": {
+        "checklist": "4.2",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/dmi/id/chassis_vendor", "transform": "dmi_text" },
+          { "reader": "file", "path": "/sys/firmware/devicetree/base/model", "transform": "dt_model_to_manufacturer", "verified": true }
+        ]
+      },
+      "Model": {
+        "checklist": "4.2",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/firmware/devicetree/base/model", "transform": "text", "verified": true,
+            "note": "A bare single-board computer: the board is the chassis." },
+          { "reader": "file", "path": "/sys/class/dmi/id/product_name", "transform": "dmi_text",
+            "note": "Candidate for integrated small-form-factor PCs (NUC), where the chassis is the product. SMBIOS has no chassis model field. Verify on the NUC." }
+        ]
+      },
+      "SerialNumber": {
+        "checklist": "4.2",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/dmi/id/chassis_serial", "transform": "dmi_text",
+            "note": "Root-only on most distributions." },
+          { "reader": "file", "path": "/sys/firmware/devicetree/base/serial-number", "transform": "text", "verified": true }
+        ]
+      },
+      "ChassisType": {
+        "checklist": "4.2",
+        "requirement": "Required",
+        "type": "enum",
+        "enum": ["Rack", "Blade", "Enclosure", "StandAlone", "RackMount", "Card", "Cartridge", "Row", "Pod", "Expansion", "Sidecar", "Zone", "Sled", "Shelf", "Drawer", "Module", "Component", "IPBasedDrive", "RackGroup", "StorageEnclosure", "ImmersionTank", "HeatExchanger", "PowerStrip", "Other"],
+        "nullable": false,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/dmi/id/chassis_type", "transform": "smbios_chassis_type",
+            "note": "SMBIOS chassis type number; see smbiosChassisTypeToRedfish for the mapping." },
+          { "reader": "file", "path": "/sys/firmware/devicetree/base/model", "transform": "dt_model_to_chassis_type", "verified": true,
+            "note": "Raspberry Pi boards are reported as Card, as in the original implementation." }
+        ],
+        "notes": "Schema-required and not nullable. No silent default: if no source maps, the property is omitted and the gap is logged."
+      }
+    },
+
+    "Processor": {
+      "Manufacturer": {
+        "checklist": "5.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "function", "function": "arm_cpu_manufacturer", "verified": true,
+            "note": "/proc/cpuinfo 'CPU implementer' (0x41 on the Pi 3 audit = ARM Limited)." },
+          { "reader": "key_value", "path": "/proc/cpuinfo", "key": "vendor_id", "separator": ":", "transform": "x86_vendor_to_manufacturer" }
+        ],
+        "notes": "First CPU entry in /proc/cpuinfo; assumes all cores in a package come from one vendor."
+      },
+      "Model": {
+        "checklist": "5.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "function", "function": "arm_cpu_model", "verified": true,
+            "note": "'CPU part' looked up for ARM Limited cores (0xd03 = Cortex-A53 on the Pi 3)." },
+          { "reader": "key_value", "path": "/proc/cpuinfo", "key": "model name", "separator": ":", "transform": "text" }
+        ],
+        "notes": "ARM is tried first because 32-bit ARM kernels print a generic 'model name' (e.g. 'ARMv7 Processor rev 4') that is not a model. big.LITTLE packages report the first core's part only."
+      },
+      "ProcessorArchitecture": {
+        "checklist": "5.1",
+        "requirement": "Required",
+        "type": "enum",
+        "enum": ["x86", "IA-64", "ARM", "MIPS", "Power", "RISC-V", "OEM"],
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "function", "function": "uname_machine", "transform": "machine_to_processor_architecture", "verified": true }
+        ]
+      },
+      "InstructionSet": {
+        "checklist": "5.1",
+        "requirement": "Required",
+        "type": "enum",
+        "enum": ["x86", "x86-64", "IA-64", "ARM-A32", "ARM-A64", "MIPS32", "MIPS64", "PowerISA", "RV32", "RV64", "OEM"],
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "function", "function": "uname_machine", "transform": "machine_to_instruction_set", "verified": true,
+            "note": "The kernel's instruction set: a 32-bit OS on a 64-bit CPU reports ARM-A32." }
+        ]
+      },
+      "ProcessorType": {
+        "checklist": "5.1",
+        "requirement": "Required",
+        "type": "enum",
+        "enum": ["CPU", "GPU", "FPGA", "DSP", "Accelerator", "Core", "Thread", "Partition", "OEM"],
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "constant", "value": "CPU",
+            "note": "Processor resources are discovered only from /sys/devices/system/cpu, so they are CPUs by construction." }
+        ]
+      },
+      "TotalCores": {
+        "checklist": "5.1",
+        "requirement": "Required",
+        "type": "integer",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "fixture", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "function", "function": "processor_total_cores",
+            "note": "Distinct topology/core_cpus_list (or thread_siblings_list) sets among the package's CPUs." }
+        ]
+      },
+      "TotalThreads": {
+        "checklist": "5.1",
+        "requirement": "Required",
+        "type": "integer",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "function", "function": "processor_total_threads",
+            "note": "Logical CPUs in /sys/devices/system/cpu/present belonging to the package, including offline ones." }
+        ]
+      },
+      "MaxSpeedMHz": {
+        "checklist": "5.1",
+        "requirement": "Required",
+        "type": "integer",
+        "nullable": true,
+        "unit": "MHz",
+        "refresh": "inventory",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "function", "function": "processor_max_speed_mhz", "verified": true,
+            "note": "Highest cpufreq/cpuinfo_max_freq among the package's CPUs, kHz to MHz." }
+        ]
+      },
+      "OperatingSpeedMHz": {
+        "checklist": "-",
+        "requirement": "Supplementary",
+        "type": "integer",
+        "nullable": true,
+        "unit": "MHz",
+        "refresh": "cpu",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "function", "function": "processor_operating_speed_mhz", "verified": true }
+        ],
+        "notes": "Retained for compatibility with the original API; the checklist location is ProcessorMetrics.OperatingSpeedMHz (same observation)."
+      },
+      "Throttled": {
+        "checklist": "5.2",
+        "requirement": "Conditional",
+        "type": "boolean",
+        "nullable": true,
+        "refresh": "cpu",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "command", "command": "vcgencmd", "args": ["get_throttled"], "transform": "pi_throttled_active", "verified": true,
+            "note": "Raspberry Pi firmware flags (bits 1-3: frequency capped, throttled, soft temperature limit). Requires membership of the 'video' group." }
+        ],
+        "notes": "x86 exposes throttle counters/durations, not a current-state flag; no x86 source."
+      },
+      "ThrottleCauses": {
+        "checklist": "5.2",
+        "requirement": "Conditional",
+        "type": "string_array",
+        "nullable": false,
+        "refresh": "cpu",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "command", "command": "vcgencmd", "args": ["get_throttled"], "transform": "pi_throttle_causes", "verified": true,
+            "note": "Under-voltage -> PowerLimit, soft temperature limit -> ThermalLimit, otherwise Unknown. Empty when not throttled." }
+        ]
+      }
+    },
+
+    "ProcessorMetrics": {
+      "OperatingSpeedMHz": {
+        "checklist": "5.2",
+        "requirement": "Required",
+        "type": "integer",
+        "nullable": true,
+        "unit": "MHz",
+        "refresh": "cpu",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "verified", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "function", "function": "processor_operating_speed_mhz", "verified": true,
+            "note": "Highest cpufreq/scaling_cur_freq among the package's online CPUs." }
+        ]
+      },
+      "ThermalLimitThrottleDuration": {
+        "checklist": "5.2",
+        "requirement": "Conditional",
+        "type": "duration",
+        "nullable": true,
+        "refresh": "cpu",
+        "status": "implemented",
+        "verification": { "raspberry_pi": "absent", "x86_64": "fixture" },
+        "sources": [
+          { "reader": "file", "path": "/sys/devices/system/cpu/{firstCpu}/thermal_throttle/package_throttle_total_time_ms", "transform": "ms_to_iso8601_duration",
+            "note": "Candidate: Intel thermal_throttle sysfs (directly reported, cumulative since boot). Not yet verified on the NUC." }
+        ]
+      },
+      "PowerLimitThrottleDuration": {
+        "checklist": "5.2",
+        "requirement": "Conditional",
+        "type": "duration",
+        "nullable": true,
+        "refresh": "cpu",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [],
+        "notes": "No directly reported power-limit throttle duration found in Linux sysfs; checklist forbids deriving one."
+      }
+    },
+
+    "Memory": {
+      "CapacityMiB": {
+        "checklist": "6.1",
+        "requirement": "Required",
+        "type": "integer",
+        "nullable": true,
+        "unit": "MiB",
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [
+          { "reader": "function", "function": "smbios_memory_device", "note": "Candidate: SMBIOS type 17 from /sys/firmware/dmi/entries/17-*/raw (root-only)." }
+        ],
+        "notes": "Raspberry Pi exposes no per-module information (no SMBIOS, soldered LPDDR). System total remains in ComputerSystem.MemorySummary."
+      },
+      "MemoryDeviceType": {
+        "checklist": "6.1",
+        "requirement": "Required",
+        "type": "enum",
+        "enum": ["DDR3", "DDR4", "DDR5", "LPDDR3_SDRAM", "LPDDR4_SDRAM", "LPDDR5_SDRAM", "DDR4_SDRAM", "DDR3_SDRAM"],
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [
+          { "reader": "function", "function": "smbios_memory_device", "note": "Candidate: SMBIOS type 17 memory type byte." }
+        ],
+        "notes": "Pending SMBIOS type 17 parser."
+      },
+      "Manufacturer": {
+        "checklist": "6.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "smbios_memory_device" } ],
+        "notes": "Pending SMBIOS type 17 parser."
+      },
+      "PartNumber": {
+        "checklist": "6.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "smbios_memory_device" } ],
+        "notes": "Pending SMBIOS type 17 parser."
+      },
+      "SerialNumber": {
+        "checklist": "6.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "smbios_memory_device" } ],
+        "notes": "Pending SMBIOS type 17 parser."
+      }
+    },
+
+    "MemoryMetrics": {
+      "CurrentPeriod.CorrectableECCErrorCount": {
+        "checklist": "6.2",
+        "requirement": "Conditional",
+        "type": "integer",
+        "nullable": true,
+        "refresh": "memory_ecc",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "{edacPath}/ce_count", "transform": "u64",
+            "note": "EDAC counter; resets when the EDAC driver loads (i.e. at boot), matching CurrentPeriod." }
+        ],
+        "notes": "Pending memory discovery. Raspberry Pi audit: /sys/devices/system/edac absent (no ECC)."
+      },
+      "CurrentPeriod.UncorrectableECCErrorCount": {
+        "checklist": "6.2",
+        "requirement": "Conditional",
+        "type": "integer",
+        "nullable": true,
+        "refresh": "memory_ecc",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "{edacPath}/ue_count", "transform": "u64" }
+        ],
+        "notes": "Pending memory discovery. Many NUC-class systems have non-ECC memory."
+      }
+    },
+
+    "Drive": {
+      "Model": {
+        "checklist": "7.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "{devicePath}/device/model", "transform": "text" },
+          { "reader": "file", "path": "{devicePath}/device/name", "transform": "text", "note": "Candidate for MMC/SD (product name)." }
+        ],
+        "notes": "Pending drive discovery. Pi audit: mmcblk0/device/model absent."
+      },
+      "Manufacturer": {
+        "checklist": "7.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "{devicePath}/device/vendor", "transform": "text" }
+        ],
+        "notes": "Pending drive discovery. NVMe has no vendor attribute; MMC reports only a numeric manfid."
+      },
+      "SerialNumber": {
+        "checklist": "7.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "{devicePath}/device/serial", "transform": "text", "verified": true }
+        ],
+        "notes": "Pending drive discovery. Pi audit: mmcblk0/device/serial = 0xde8c55f4."
+      },
+      "Revision": {
+        "checklist": "7.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "{devicePath}/device/firmware_rev", "transform": "text", "note": "NVMe controller firmware." },
+          { "reader": "file", "path": "{devicePath}/device/rev", "transform": "text", "note": "SCSI/SATA." },
+          { "reader": "file", "path": "{devicePath}/device/fwrev", "transform": "text", "note": "Candidate for MMC/SD." }
+        ],
+        "notes": "Pending drive discovery."
+      },
+      "CapacityBytes": {
+        "checklist": "7.1",
+        "requirement": "Required",
+        "type": "integer",
+        "nullable": true,
+        "unit": "By",
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "/sys/block/{device}/size", "transform": "sectors_to_bytes", "verified": true,
+            "note": "Always 512-byte units, regardless of the logical block size." }
+        ],
+        "notes": "Pending drive discovery."
+      },
+      "MediaType": {
+        "checklist": "7.1",
+        "requirement": "Required",
+        "type": "enum",
+        "enum": ["HDD", "SSD", "SMR"],
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "/sys/block/{device}/queue/rotational", "transform": "rotational_to_media_type",
+            "note": "0 = non-rotational (SSD), 1 = rotational (HDD). Some USB bridges report 1 for flash." }
+        ],
+        "notes": "Pending drive discovery and transform."
+      },
+      "Protocol": {
+        "checklist": "7.1",
+        "requirement": "Required",
+        "type": "enum",
+        "enum": ["NVMe", "SATA", "SAS", "USB", "eMMC"],
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "untested", "x86_64": "untested" },
+        "sources": [
+          { "reader": "context", "key": "protocol", "note": "From discovery: nvme*, sd* on ata/usb transport, mmcblk* (eMMC; SD cards use the same MMC protocol family)." }
+        ],
+        "notes": "Pending drive discovery."
+      }
+    },
+
+    "DriveMetrics": {
+      "PowerOnHours": {
+        "checklist": "7.2",
+        "requirement": "Required",
+        "type": "number",
+        "nullable": true,
+        "unit": "h",
+        "refresh": "nvme_smart",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field", "note": "NVMe SMART log; SATA needs SMART attribute 9 (vendor-specific)." } ],
+        "notes": "SD/MMC cards do not report power-on hours."
+      },
+      "BadBlockCount": {
+        "checklist": "7.2",
+        "requirement": "Conditional",
+        "type": "integer",
+        "nullable": true,
+        "refresh": "nvme_smart",
+        "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [],
+        "notes": "No equivalent in the NVMe SMART log; SATA SMART attribute 5 semantics are vendor-specific."
+      },
+      "CorrectableIOReadErrorCount": {
+        "checklist": "7.2", "requirement": "Conditional", "type": "integer", "nullable": true,
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [],
+        "notes": "No standard Linux source with this meaning identified."
+      },
+      "CorrectableIOWriteErrorCount": {
+        "checklist": "7.2", "requirement": "Conditional", "type": "integer", "nullable": true,
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [],
+        "notes": "No standard Linux source with this meaning identified."
+      },
+      "UncorrectableIOReadErrorCount": {
+        "checklist": "7.2", "requirement": "Conditional", "type": "integer", "nullable": true,
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [],
+        "notes": "No standard Linux source with this meaning identified."
+      },
+      "UncorrectableIOWriteErrorCount": {
+        "checklist": "7.2", "requirement": "Conditional", "type": "integer", "nullable": true,
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [],
+        "notes": "No standard Linux source with this meaning identified."
+      },
+      "ReadIOKiBytes": {
+        "checklist": "7.2",
+        "requirement": "Required",
+        "type": "integer",
+        "nullable": true,
+        "unit": "KiBy",
+        "refresh": "storage_io",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "field", "path": "/sys/block/{device}/stat", "index": 2, "transform": "sectors_to_kib", "verified": true,
+            "note": "Sectors read (512-byte units), cumulative since boot; 64-bit on 64-bit kernels." }
+        ],
+        "notes": "Pending drive discovery."
+      },
+      "WriteIOKiBytes": {
+        "checklist": "7.2",
+        "requirement": "Required",
+        "type": "integer",
+        "nullable": true,
+        "unit": "KiBy",
+        "refresh": "storage_io",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "field", "path": "/sys/block/{device}/stat", "index": 6, "transform": "sectors_to_kib", "verified": true }
+        ],
+        "notes": "Pending drive discovery."
+      },
+      "NVMeSMART.CompositeTemperatureCelsius": {
+        "checklist": "7.3", "requirement": "Required", "type": "number", "nullable": true, "unit": "Cel",
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field", "note": "'nvme smart-log -o json' temperature (Kelvin) minus 273; one log read per controller shared by all NVMeSMART fields." } ],
+        "notes": "Pending NVMe discovery. Pi audit: no NVMe, nvme-cli absent."
+      },
+      "NVMeSMART.CriticalWarnings": {
+        "checklist": "7.3", "requirement": "Required", "type": "object", "nullable": false,
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field", "note": "critical_warning bit field mapped to the NVMeSMARTCriticalWarnings object." } ],
+        "notes": "Pending. Redfish represents this as an object of booleans; the registry needs an object type before this can be implemented."
+      },
+      "NVMeSMART.AvailableSparePercent": {
+        "checklist": "7.3", "requirement": "Required", "type": "number", "nullable": true, "unit": "%",
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field" } ],
+        "notes": "Pending NVMe discovery."
+      },
+      "NVMeSMART.AvailableSpareThresholdPercent": {
+        "checklist": "7.3", "requirement": "Required", "type": "number", "nullable": true, "unit": "%",
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field" } ],
+        "notes": "Pending NVMe discovery."
+      },
+      "NVMeSMART.PercentageUsed": {
+        "checklist": "7.3", "requirement": "Required", "type": "number", "nullable": true, "unit": "%",
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field" } ],
+        "notes": "Pending NVMe discovery. May exceed 100."
+      },
+      "NVMeSMART.MediaAndDataIntegrityErrors": {
+        "checklist": "7.3", "requirement": "Required", "type": "integer", "nullable": true,
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field", "note": "128-bit in the log; values beyond 2^64-1 must be reported as invalid, not wrapped." } ],
+        "notes": "Pending NVMe discovery."
+      },
+      "NVMeSMART.PowerOnHours": {
+        "checklist": "7.3", "requirement": "Required", "type": "number", "nullable": true, "unit": "h",
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field" } ],
+        "notes": "Pending NVMe discovery."
+      },
+      "NVMeSMART.UnsafeShutdowns": {
+        "checklist": "7.3", "requirement": "Required", "type": "integer", "nullable": true,
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field" } ],
+        "notes": "Pending NVMe discovery."
+      },
+      "NVMeSMART.DataUnitsWritten": {
+        "checklist": "7.3", "requirement": "Required", "type": "integer", "nullable": true,
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field", "note": "Reported as-is in NVMe data units (1 unit = 512,000 bytes); no conversion." } ],
+        "notes": "Pending NVMe discovery."
+      },
+      "NVMeSMART.PowerCycles": {
+        "checklist": "7.3", "requirement": "Required", "type": "integer", "nullable": true,
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field" } ],
+        "notes": "Pending NVMe discovery."
+      },
+      "NVMeSMART.WarningCompositeTempTimeMinutes": {
+        "checklist": "7.3", "requirement": "Required", "type": "integer", "nullable": true, "unit": "min",
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field" } ],
+        "notes": "Pending NVMe discovery."
+      },
+      "NVMeSMART.CriticalCompositeTempTimeMinutes": {
+        "checklist": "7.3", "requirement": "Required", "type": "integer", "nullable": true, "unit": "min",
+        "refresh": "nvme_smart", "status": "pending",
+        "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "nvme_smart_field" } ],
+        "notes": "Pending NVMe discovery."
+      }
+    },
+
+    "EthernetInterface": {
+      "MACAddress": {
+        "checklist": "8.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "network",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/net/{interface}/address", "transform": "mac_address", "verified": true }
+        ],
+        "notes": "Pending network discovery."
+      },
+      "PermanentMACAddress": {
+        "checklist": "8.1",
+        "requirement": "Required",
+        "type": "string",
+        "nullable": true,
+        "refresh": "inventory",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "command", "command": "ethtool", "args": ["-P", "{interface}"], "transform": "ethtool_permanent_address", "verified": true,
+            "note": "ETHTOOL_GPERMADDR; Pi audit printed 'Permanent address: b8:27:eb:d0:b0:0f'. 'not set' means unsupported." }
+        ],
+        "notes": "Pending network discovery and ethtool allowlisting."
+      },
+      "LinkStatus": {
+        "checklist": "8.1",
+        "requirement": "Required",
+        "type": "enum",
+        "enum": ["LinkUp", "NoLink", "LinkDown"],
+        "nullable": true,
+        "refresh": "network",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/net/{interface}/operstate", "transform": "operstate_to_link_status", "verified": true }
+        ],
+        "notes": "Pending network discovery."
+      },
+      "SpeedMbps": {
+        "checklist": "8.1",
+        "requirement": "Required",
+        "type": "integer",
+        "nullable": true,
+        "unit": "Mbit/s",
+        "refresh": "network",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/net/{interface}/speed", "transform": "link_speed_mbps", "verified": true,
+            "when": { "context": { "wireless": "false" } },
+            "note": "-1 (link down) is reported as null, not a negative speed. Wireless interfaces return EINVAL and are excluded." }
+        ],
+        "notes": "Pending network discovery."
+      },
+      "FullDuplex": {
+        "checklist": "8.1",
+        "requirement": "Required",
+        "type": "boolean",
+        "nullable": true,
+        "refresh": "network",
+        "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "/sys/class/net/{interface}/duplex", "transform": "duplex_to_bool", "verified": true,
+            "when": { "context": { "wireless": "false" } } }
+        ],
+        "notes": "Pending network discovery."
+      }
+    },
+
+    "PortMetrics": {
+      "RXBytes": {
+        "checklist": "8.2", "requirement": "Required", "type": "integer", "nullable": true, "unit": "By",
+        "refresh": "network", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_bytes", "transform": "u64", "verified": true,
+                       "note": "Cumulative since the driver was loaded (normally boot); 64-bit counters on 64-bit kernels." } ],
+        "notes": "Pending network discovery."
+      },
+      "TXBytes": {
+        "checklist": "8.2", "requirement": "Required", "type": "integer", "nullable": true, "unit": "By",
+        "refresh": "network", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/tx_bytes", "transform": "u64", "verified": true } ],
+        "notes": "Pending network discovery."
+      },
+      "RXErrors": {
+        "checklist": "8.2", "requirement": "Required", "type": "integer", "nullable": true,
+        "refresh": "network", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_errors", "transform": "u64", "verified": true } ],
+        "notes": "Pending network discovery."
+      },
+      "TXErrors": {
+        "checklist": "8.2", "requirement": "Required", "type": "integer", "nullable": true,
+        "refresh": "network", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/tx_errors", "transform": "u64", "verified": true } ],
+        "notes": "Pending network discovery."
+      },
+      "Networking.RXFrames": {
+        "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
+        "refresh": "network", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_packets", "transform": "u64", "verified": true,
+                       "note": "Packets successfully received; for Ethernet one packet is one frame." } ],
+        "notes": "Pending network discovery."
+      },
+      "Networking.TXFrames": {
+        "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
+        "refresh": "network", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/tx_packets", "transform": "u64", "verified": true } ],
+        "notes": "Pending network discovery."
+      },
+      "Networking.RXDiscards": {
+        "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
+        "refresh": "network", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_dropped", "transform": "u64", "verified": true } ],
+        "notes": "Pending network discovery."
+      },
+      "Networking.TXDiscards": {
+        "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
+        "refresh": "network", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/tx_dropped", "transform": "u64", "verified": true } ],
+        "notes": "Pending network discovery."
+      },
+      "Networking.RXFCSErrors": {
+        "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
+        "refresh": "network", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_crc_errors", "transform": "u64", "verified": true } ],
+        "notes": "Pending network discovery."
+      }
+    },
+
+    "Sensor": {
+      "Reading": {
+        "checklist": "9.1", "requirement": "Required", "type": "number", "nullable": true,
+        "refresh": "sensor", "status": "pending",
+        "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
+        "sources": [
+          { "reader": "file", "path": "{sensorPath}/{sensor}", "transform": "millidegc_to_degc", "when": { "context": { "kind": "temperature" } }, "verified": true,
+            "note": "Thermal zone 'temp' or hwmon tempN_input, millidegree Celsius." }
+        ],
+        "notes": "Pending sensor discovery."
+      },
+      "ReadingType": {
+        "checklist": "9.1", "requirement": "Required", "type": "enum", "nullable": true,
+        "enum": ["Temperature", "Rotational", "Voltage", "Current", "Power", "EnergyJoules"],
+        "refresh": "inventory", "status": "pending",
+        "verification": { "raspberry_pi": "fixture", "x86_64": "untested" },
+        "sources": [ { "reader": "constant", "value": "Temperature", "when": { "context": { "kind": "temperature" } }, "note": "Fixed by the sensor kind assigned at discovery." } ],
+        "notes": "Pending sensor discovery."
+      },
+      "ReadingUnits": {
+        "checklist": "9.1", "requirement": "Required", "type": "string", "nullable": true,
+        "refresh": "inventory", "status": "pending",
+        "verification": { "raspberry_pi": "fixture", "x86_64": "untested" },
+        "sources": [ { "reader": "constant", "value": "Cel", "when": { "context": { "kind": "temperature" } }, "note": "UCUM unit for the normalized reading." } ],
+        "notes": "Pending sensor discovery."
+      },
+      "PhysicalContext": {
+        "checklist": "9.1", "requirement": "Required", "type": "enum", "nullable": true,
+        "enum": ["CPU", "SystemBoard", "StorageDevice", "Memory", "GPU", "Fan", "Intake", "Room", "NetworkingDevice", "Chassis"],
+        "refresh": "inventory", "status": "pending",
+        "verification": { "raspberry_pi": "fixture", "x86_64": "untested" },
+        "sources": [ { "reader": "context", "key": "physicalContext" } ],
+        "notes": "Pending sensor discovery."
+      },
+      "ReadingTime": {
+        "checklist": "9.1", "requirement": "Required", "type": "date-time", "nullable": true,
+        "refresh": "sensor", "status": "pending",
+        "verification": { "raspberry_pi": "fixture", "x86_64": "untested" },
+        "sources": [ { "reader": "function", "function": "reading_time", "note": "Acquisition time of Reading." } ],
+        "notes": "Pending sensor discovery."
+      },
+      "Thresholds.UpperCaution.Reading": {
+        "checklist": "9.1", "requirement": "Conditional", "type": "number", "nullable": true,
+        "refresh": "inventory", "status": "pending",
+        "verification": { "raspberry_pi": "untested", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "{cautionFile}", "transform": "millidegc_to_degc", "when": { "context": { "kind": "temperature" } },
+                       "note": "hwmon tempN_max, or a thermal-zone 'passive'/'hot' trip point." } ],
+        "notes": "Pending sensor discovery."
+      },
+      "Thresholds.UpperCritical.Reading": {
+        "checklist": "9.1", "requirement": "Conditional", "type": "number", "nullable": true,
+        "refresh": "inventory", "status": "pending",
+        "verification": { "raspberry_pi": "untested", "x86_64": "untested" },
+        "sources": [ { "reader": "file", "path": "{criticalFile}", "transform": "millidegc_to_degc", "when": { "context": { "kind": "temperature" } },
+                       "note": "hwmon tempN_crit, or a thermal-zone 'critical' trip point." } ],
+        "notes": "Pending sensor discovery."
+      }
+    }
+  }
+}

@@ -1,0 +1,236 @@
+{
+  "$comment": "Redfish resource model. Schema versions are the latest in the pinned DMTF bundle and are checked by tests/schema/check_registry.py. Types with \"implemented\": false are defined for completeness (their telemetry entries are validated) but are not served or linked.",
+  "formatVersion": 1,
+  "schemaBundle": {
+    "name": "DMTF Redfish Schema (DSP8010)",
+    "release": "2026.2",
+    "repository": "https://github.com/DMTF/Redfish-Publications",
+    "commit": "4f81814e399213c9055863ddaff42791c6b3706a"
+  },
+  "redfishVersion": "1.6.0",
+  "discoveryIntervalSeconds": 30,
+  "resources": {
+    "ServiceRoot": {
+      "schema": "ServiceRoot.v1_22_0",
+      "implemented": true,
+      "uri": "/redfish/v1",
+      "discovery": "singleton",
+      "id": "RootService",
+      "name": "Root Service",
+      "hasStatus": false
+    },
+    "ComputerSystem": {
+      "schema": "ComputerSystem.v1_29_0",
+      "implemented": true,
+      "parent": "ServiceRoot",
+      "collection": {
+        "property": "Systems",
+        "segment": "Systems",
+        "schema": "ComputerSystemCollection",
+        "name": "Computer System Collection"
+      },
+      "discovery": "singleton",
+      "id": "1",
+      "name": "Edge System",
+      "hasStatus": true,
+      "links": {
+        "Links.Chassis": "Chassis"
+      }
+    },
+    "Chassis": {
+      "schema": "Chassis.v1_29_0",
+      "implemented": true,
+      "parent": "ServiceRoot",
+      "collection": {
+        "property": "Chassis",
+        "segment": "Chassis",
+        "schema": "ChassisCollection",
+        "name": "Chassis Collection"
+      },
+      "discovery": "singleton",
+      "id": "1",
+      "name": "Edge Device Chassis",
+      "hasStatus": true,
+      "links": {
+        "Links.ComputerSystems": "ComputerSystem"
+      }
+    },
+    "Processor": {
+      "schema": "Processor.v1_24_0",
+      "implemented": true,
+      "parent": "ComputerSystem",
+      "collection": {
+        "property": "Processors",
+        "segment": "Processors",
+        "schema": "ProcessorCollection",
+        "name": "Processor Collection"
+      },
+      "discovery": "processors",
+      "context": [
+        "package",
+        "cpus",
+        "firstCpu"
+      ],
+      "hasStatus": true
+    },
+    "ProcessorMetrics": {
+      "schema": "ProcessorMetrics.v1_7_1",
+      "implemented": true,
+      "parent": "Processor",
+      "singleton": {
+        "property": "Metrics",
+        "segment": "ProcessorMetrics"
+      },
+      "discovery": "per_parent",
+      "id": "ProcessorMetrics",
+      "name": "Processor Metrics",
+      "hasStatus": false
+    },
+    "Memory": {
+      "schema": "Memory.v1_24_0",
+      "implemented": false,
+      "parent": "ComputerSystem",
+      "collection": {
+        "property": "Memory",
+        "segment": "Memory",
+        "schema": "MemoryCollection",
+        "name": "Memory Module Collection"
+      },
+      "discovery": "memory_modules",
+      "context": [
+        "dimm",
+        "edacPath"
+      ],
+      "hasStatus": true
+    },
+    "MemoryMetrics": {
+      "schema": "MemoryMetrics.v1_8_0",
+      "implemented": false,
+      "parent": "Memory",
+      "singleton": {
+        "property": "Metrics",
+        "segment": "MemoryMetrics"
+      },
+      "discovery": "per_parent",
+      "id": "MemoryMetrics",
+      "name": "Memory Metrics",
+      "hasStatus": false
+    },
+    "Drive": {
+      "schema": "Drive.v1_22_0",
+      "implemented": false,
+      "parent": "Chassis",
+      "collection": {
+        "property": "Drives",
+        "segment": "Drives",
+        "schema": "DriveCollection",
+        "name": "Drive Collection"
+      },
+      "discovery": "drives",
+      "context": [
+        "device",
+        "devicePath",
+        "nvmeController",
+        "protocol"
+      ],
+      "hasStatus": true
+    },
+    "DriveMetrics": {
+      "schema": "DriveMetrics.v1_4_0",
+      "implemented": false,
+      "parent": "Drive",
+      "singleton": {
+        "property": "Metrics",
+        "segment": "Metrics"
+      },
+      "discovery": "per_parent",
+      "id": "Metrics",
+      "name": "Drive Metrics",
+      "hasStatus": false
+    },
+    "EthernetInterface": {
+      "schema": "EthernetInterface.v1_12_6",
+      "implemented": false,
+      "parent": "ComputerSystem",
+      "collection": {
+        "property": "EthernetInterfaces",
+        "segment": "EthernetInterfaces",
+        "schema": "EthernetInterfaceCollection",
+        "name": "Ethernet Interface Collection"
+      },
+      "discovery": "network_interfaces",
+      "context": [
+        "interface",
+        "wireless"
+      ],
+      "hasStatus": true
+    },
+    "NetworkAdapter": {
+      "schema": "NetworkAdapter.v1_14_0",
+      "implemented": false,
+      "parent": "Chassis",
+      "collection": {
+        "property": "NetworkAdapters",
+        "segment": "NetworkAdapters",
+        "schema": "NetworkAdapterCollection",
+        "name": "Network Adapter Collection"
+      },
+      "discovery": "network_adapters",
+      "context": [
+        "adapterPath"
+      ],
+      "hasStatus": true
+    },
+    "Port": {
+      "schema": "Port.v1_20_0",
+      "implemented": false,
+      "parent": "NetworkAdapter",
+      "collection": {
+        "property": "Ports",
+        "segment": "Ports",
+        "schema": "PortCollection",
+        "name": "Port Collection"
+      },
+      "discovery": "network_ports",
+      "context": [
+        "interface",
+        "wireless"
+      ],
+      "hasStatus": true
+    },
+    "PortMetrics": {
+      "schema": "PortMetrics.v1_9_1",
+      "implemented": false,
+      "parent": "Port",
+      "singleton": {
+        "property": "Metrics",
+        "segment": "Metrics"
+      },
+      "discovery": "per_parent",
+      "id": "Metrics",
+      "name": "Port Metrics",
+      "hasStatus": false
+    },
+    "Sensor": {
+      "schema": "Sensor.v1_14_0",
+      "implemented": false,
+      "parent": "Chassis",
+      "collection": {
+        "property": "Sensors",
+        "segment": "Sensors",
+        "schema": "SensorCollection",
+        "name": "Sensor Collection"
+      },
+      "discovery": "sensors",
+      "context": [
+        "sensorPath",
+        "sensor",
+        "kind",
+        "physicalContext",
+        "cautionFile",
+        "criticalFile"
+      ],
+      "hasStatus": true
+    }
+  }
+}

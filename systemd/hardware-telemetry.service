@@ -1,0 +1,15 @@
+[Unit]
+Description=Hardware Telemetry Redfish daemon (Crow, port 18080)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lime01
+WorkingDirectory=/home/lime01/Desktop/Redfish-Interface-Emulator
+ExecStart=/home/lime01/Desktop/Redfish-Interface-Emulator/build/hardware-telemetry
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

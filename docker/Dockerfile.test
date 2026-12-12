@@ -1,0 +1,10 @@
+# Build/test environment that mirrors Raspberry Pi OS (Debian) tooling.
+# Used for CI-style builds on a developer laptop; not needed on the device.
+#   docker build -f docker/Dockerfile.test -t hwtel-test .
+#   docker run --rm -v "$PWD":/src -w /src hwtel-test ./scripts/run_tests.sh
+# For an x86-64 (NUC-class) build, add --platform linux/amd64 to both commands.
+FROM debian:trixie
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        g++ cmake make git ca-certificates libasio-dev \
+        python3 python3-jsonschema python3-referencing curl procps \
+    && rm -rf /var/lib/apt/lists/*

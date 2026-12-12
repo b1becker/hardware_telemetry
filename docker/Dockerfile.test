@@ -5,6 +5,6 @@
 # For an x86-64 (NUC-class) build, add --platform linux/amd64 to both commands.
 FROM debian:trixie
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        g++ cmake make git ca-certificates libasio-dev \
+        g++ cmake make git ca-certificates libasio-dev libssl-dev openssl \
         python3 python3-jsonschema python3-referencing curl procps \
     && rm -rf /var/lib/apt/lists/*

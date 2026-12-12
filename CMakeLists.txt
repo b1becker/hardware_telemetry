@@ -11,6 +11,21 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 option(HWTEL_BUILD_TESTS "Build unit and integration tests" ON)
+# HTTPS needs OpenSSL (Crow's TLS support is built on it).  AUTO enables it
+# when OpenSSL development files are installed (libssl-dev).
+set(HWTEL_ENABLE_TLS AUTO CACHE STRING "Build HTTPS support: AUTO, ON or OFF")
+set_property(CACHE HWTEL_ENABLE_TLS PROPERTY STRINGS AUTO ON OFF)
+if(HWTEL_ENABLE_TLS STREQUAL "ON")
+    find_package(OpenSSL REQUIRED)
+elseif(HWTEL_ENABLE_TLS STREQUAL "AUTO")
+    find_package(OpenSSL QUIET)
+endif()
+if(NOT HWTEL_ENABLE_TLS STREQUAL "OFF" AND OpenSSL_FOUND)
+    set(CROW_FEATURES ssl)
+    message(STATUS "hardware-telemetry: HTTPS support enabled (OpenSSL ${OPENSSL_VERSION})")
+else()
+    message(STATUS "hardware-telemetry: HTTPS support disabled")
+endif()
 
 # ---------------------------------------------------------------------------
 # Crow (HTTP + JSON parsing), pinned.  Requires asio headers (libasio-dev).
@@ -88,6 +103,14 @@ if(HWTEL_BUILD_TESTS)
                              --schemas ${CMAKE_CURRENT_SOURCE_DIR}/tests/schema/dsp8010/json-schema)
             set_tests_properties(schema.responses.${fixture} PROPERTIES SKIP_RETURN_CODE 77)
         endforeach()
+        # HTTPS with a throw-away self-signed certificate (skipped without TLS
+        # support or the openssl CLI).
+        add_test(NAME integration.tls
+                 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration/tls_smoke.py
+                         --binary $<TARGET_FILE:hardware-telemetry>
+                         --root ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/raspberry_pi
+                         --config-dir ${CMAKE_CURRENT_SOURCE_DIR}/config)
+        set_tests_properties(integration.tls PROPERTIES SKIP_RETURN_CODE 77)
         # Registry vs. DMTF schemas; skipped (exit 77) until
         # tests/schema/fetch_schemas.sh has downloaded the pinned bundle.
         add_test(NAME schema.registry

@@ -98,5 +98,32 @@ SystemInfo LinuxSysInfoCollector::collect() {
 
     info.bootTime = readBootTime();
 
+    info.manufacturer = readFile("/sys/class/dmi/id/sys_vendor");
+    info.model = readFile("/sys/class/dmi/id/product_name");
+    info.serialNumber = readFile("/sys/class/dmi/id/product_serial");
+
+    if (!info.model)
+        info.model = readFile("/sys/firmware/devicetree/base/model");
+
+    if (!info.serialNumber)
+        info.serialNumber = readFile("/sys/firmware/devicetree/base/serial-number");
+
+    for (auto* value : {&info.model, &info.serialNumber}) {
+        if (*value) {
+            while (!(*value)->empty() && (*value)->back() == '\0')
+                (*value)->pop_back();
+
+            if ((*value)->empty())
+                value->reset();
+        }
+    }
+
+    if (!info.manufacturer && info.model &&
+        info.model->rfind("Raspberry Pi", 0) == 0)
+        info.manufacturer = "Raspberry Pi";
+
+    if (!info.uuid)
+        info.uuid = readFile("/etc/hardware-telemetry/system-uuid");
+
     return info;
 }

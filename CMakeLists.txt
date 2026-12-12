@@ -24,6 +24,7 @@ add_executable(hardware-telemetry
     main.cpp
     src/collectors/SysInfoCollector.cpp
     src/collectors/ProcessorCollector.cpp
+    src/collectors/ChassisCollector.cpp
     src/services/SystemService.cpp
 )
 

@@ -6,6 +6,10 @@
 struct SystemInfo {
     std::string hostname;
 
+    std::optional<std::string> manufacturer;
+    std::optional<std::string> model;
+    std::optional<std::string> serialNumber;
+
     std::optional<std::string> uuid;
     std::optional<std::string> biosVersion;
 

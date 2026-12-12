@@ -213,7 +213,8 @@ TEST(pi_system_and_collections)
     // Unimplemented resource types are not linked.
     CHECK(!system.body.contains("Memory"));
     CHECK(!system.body.contains("Storage"));
-    CHECK(!system.body.contains("EthernetInterfaces"));
+    CHECK_EQ(at(system.body, "EthernetInterfaces.@odata.id"),
+             std::string("/redfish/v1/Systems/1/EthernetInterfaces"));
     // The Pi has no DMI, so BiosVersion is unsupported and omitted.
     CHECK(!system.body.contains("BiosVersion"));
 
@@ -271,7 +272,7 @@ TEST(errors_use_redfish_format)
     CHECK(info && info->isArray() && info->size() == 1);
     // Unimplemented collections are not served.
     CHECK_EQ(service.get("/redfish/v1/Systems/1/Memory").status, 404);
-    CHECK_EQ(service.get("/redfish/v1/Chassis/1/Sensors").status, 404);
+    CHECK_EQ(service.get("/redfish/v1/Chassis/1/Sensors/NoSuchSensor").status, 404);
 }
 
 TEST(nuc_multi_thread_package)
@@ -317,6 +318,138 @@ TEST(failed_nullable_property_is_null)
     const HttpResult system = service.get("/redfish/v1/Systems/1");
     CHECK(system.body.contains("HostName"));
     CHECK(system.body.find("HostName")->isNull());
+}
+
+TEST(pi_sensors_skip_thermal_hwmon_duplicate)
+{
+    FixturePlatform pi(kSource + "/tests/fixtures/raspberry_pi");
+    const auto sensors = discoverTemperatureSensors(pi.platform);
+    // thermal_zone0 "cpu-thermal" and hwmon0 "cpu_thermal" are one sensor;
+    // hwmon1 "rpi_volt" has no temperature channel.
+    CHECK_EQ(sensors.size(), std::size_t(1));
+    CHECK_EQ(sensors[0].id, std::string("SoC_Temp"));
+    CHECK_EQ(sensors[0].vars.at("physicalContext"), std::string("CPU"));
+
+    ResourceService service(shippedConfig(), pi.platform);
+    const HttpResult sensor = service.get("/redfish/v1/Chassis/1/Sensors/SoC_Temp");
+    CHECK_EQ(sensor.status, 200);
+    CHECK_EQ(str(sensor.body, "Reading"), std::string("46.16"));
+    CHECK_EQ(str(sensor.body, "ReadingUnits"), std::string("Cel"));
+    // No thresholds on this device, so no Health (not an assumed "OK").
+    CHECK_EQ(at(sensor.body, "Status.Health"), std::string("<absent>"));
+    CHECK(!sensor.body.contains("Thresholds"));
+}
+
+TEST(port_metrics_are_per_port)
+{
+    // Regression: every PortMetrics resource has Id "Metrics"; values must
+    // not be shared between ports through the telemetry cache.
+    FixturePlatform pi(kSource + "/tests/fixtures/raspberry_pi");
+    ResourceService service(shippedConfig(), pi.platform);
+    const HttpResult wlan = service.get("/redfish/v1/Chassis/1/NetworkAdapters/mmc1_0001_1/Ports/wlan0/Metrics");
+    const HttpResult eth = service.get("/redfish/v1/Chassis/1/NetworkAdapters/1-1.1_1.0/Ports/eth0/Metrics");
+    CHECK_EQ(str(wlan.body, "RXBytes"), std::string("5178953"));
+    CHECK_EQ(str(eth.body, "RXBytes"), std::string("452540"));
+    CHECK_EQ(at(eth.body, "Networking.TXDiscards"), std::string("10"));
+}
+
+TEST(pi_network_interfaces)
+{
+    FixturePlatform pi(kSource + "/tests/fixtures/raspberry_pi");
+    ResourceService service(shippedConfig(), pi.platform);
+    const HttpResult list = service.get("/redfish/v1/Systems/1/EthernetInterfaces");
+    // lo has no backing device and is not listed.
+    CHECK_EQ(list.body.find("Members")->dump(),
+             std::string("[{\"@odata.id\":\"/redfish/v1/Systems/1/EthernetInterfaces/eth0\"},"
+                         "{\"@odata.id\":\"/redfish/v1/Systems/1/EthernetInterfaces/wlan0\"}]"));
+    const HttpResult eth = service.get("/redfish/v1/Systems/1/EthernetInterfaces/eth0");
+    CHECK_EQ(str(eth.body, "LinkStatus"), std::string("NoLink"));
+    // Link down: speed reads -1 and duplex "unknown" -> null, not 0 / false.
+    CHECK(eth.body.find("SpeedMbps") && eth.body.find("SpeedMbps")->isNull());
+    CHECK(eth.body.find("FullDuplex") && eth.body.find("FullDuplex")->isNull());
+    CHECK_EQ(str(eth.body, "PermanentMACAddress"), std::string("b8:27:eb:00:00:01"));
+    const HttpResult wlan = service.get("/redfish/v1/Systems/1/EthernetInterfaces/wlan0");
+    CHECK_EQ(str(wlan.body, "LinkStatus"), std::string("LinkUp"));
+    CHECK(!wlan.body.contains("SpeedMbps"));  // no wired speed for Wi-Fi
+}
+
+TEST(drives_exclude_virtual_devices)
+{
+    FixturePlatform pi(kSource + "/tests/fixtures/raspberry_pi");
+    const auto drives = discoverDrives(pi.platform);
+    CHECK_EQ(drives.size(), std::size_t(1));  // zram0 and loop0 excluded
+    CHECK_EQ(drives[0].id, std::string("mmcblk0"));
+    CHECK(!drives[0].vars.count("protocol"));  // SD card: no Redfish protocol value
+
+    ResourceService service(shippedConfig(), pi.platform);
+    const HttpResult drive = service.get("/redfish/v1/Chassis/1/Drives/mmcblk0");
+    CHECK_EQ(str(drive.body, "CapacityBytes"), std::string("63864569856"));
+    CHECK_EQ(str(drive.body, "MediaType"), std::string("SSD"));
+    CHECK(!drive.body.contains("Model"));
+    CHECK(!drive.body.contains("Protocol"));
+    const HttpResult metrics = service.get("/redfish/v1/Chassis/1/Drives/mmcblk0/Metrics");
+    CHECK_EQ(str(metrics.body, "ReadIOKiBytes"), std::string("442173"));
+    CHECK_EQ(str(metrics.body, "WriteIOKiBytes"), std::string("7020"));
+}
+
+TEST(nuc_sensors_and_drive)
+{
+    FixturePlatform nuc(kSource + "/tests/fixtures/intel_nuc");
+    const auto sensors = discoverTemperatureSensors(nuc.platform);
+    std::vector<std::string> ids;
+    for (const auto& sensor : sensors)
+        ids.push_back(sensor.id);
+    // acpitz hwmon duplicates the acpitz zone and is skipped.
+    const std::vector<std::string> expected = {"ACPI_Zone_Temp", "CPU_Package_Temp", "coretemp_Package_id_0",
+                                               "coretemp_Core_0", "coretemp_Core_1", "coretemp_Core_2",
+                                               "coretemp_Core_3", "nvme_Composite"};
+    CHECK(ids == expected);
+    // x86_pkg_temp's passive trip at 0 means "not configured": no threshold.
+    CHECK(!sensors[1].vars.count("cautionFile"));
+    CHECK_EQ(sensors[0].vars.at("criticalFile"), std::string("/sys/class/thermal/thermal_zone0/trip_point_0_temp"));
+
+    ResourceService service(shippedConfig(), nuc.platform);
+    const HttpResult composite = service.get("/redfish/v1/Chassis/1/Sensors/nvme_Composite");
+    CHECK_EQ(at(composite.body, "Status.Health"), std::string("OK"));
+    CHECK_EQ(str(composite.body, "PhysicalContext"), std::string("StorageDevice"));
+    const HttpResult chassis = service.get("/redfish/v1/Chassis/1");
+    CHECK_EQ(at(chassis.body, "Status.HealthRollup"), std::string("OK"));
+    const HttpResult drive = service.get("/redfish/v1/Chassis/1/Drives/nvme0n1");
+    CHECK_EQ(str(drive.body, "Protocol"), std::string("NVMe"));
+    CHECK_EQ(str(drive.body, "Revision"), std::string("SYN00001"));
+    CHECK(!drive.body.contains("Manufacturer"));  // NVMe sysfs has no vendor name
+}
+
+TEST(sensor_threshold_health_from_files)
+{
+    TempTree tree;
+    tree.write("/sys/class/hwmon/hwmon0/name", "coretemp\n");
+    tree.write("/sys/class/hwmon/hwmon0/temp1_input", "91000\n");
+    tree.write("/sys/class/hwmon/hwmon0/temp1_max", "85000\n");
+    tree.write("/sys/class/hwmon/hwmon0/temp1_crit", "100000\n");
+    FixturePlatform host(tree.root());
+    ResourceService service(shippedConfig(), host.platform);
+    const HttpResult sensor = service.get("/redfish/v1/Chassis/1/Sensors/coretemp_temp1");
+    CHECK_EQ(sensor.status, 200);
+    CHECK_EQ(at(sensor.body, "Status.Health"), std::string("Warning"));
+    CHECK_EQ(at(service.get("/redfish/v1/Chassis/1").body, "Status.HealthRollup"), std::string("Warning"));
+}
+
+TEST(duplicate_sensor_ids_are_disambiguated)
+{
+    // Two coretemp devices (two sockets) both label a channel "Core 0".
+    TempTree tree;
+    for (const char* hwmon : {"hwmon0", "hwmon1"}) {
+        const std::string dir = std::string("/sys/class/hwmon/") + hwmon;
+        tree.write(dir + "/name", "coretemp\n");
+        tree.write(dir + "/temp2_label", "Core 0\n");
+        tree.write(dir + "/temp2_input", "40000\n");
+    }
+    FixturePlatform host(tree.root());
+    const auto sensors = discoverTemperatureSensors(host.platform);
+    CHECK_EQ(sensors.size(), std::size_t(2));
+    CHECK_EQ(sensors[0].id, std::string("coretemp_Core_0_hwmon0"));
+    CHECK_EQ(sensors[1].id, std::string("coretemp_Core_0_hwmon1"));
 }
 
 TEST(health_rules)

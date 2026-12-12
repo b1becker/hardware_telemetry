@@ -53,6 +53,7 @@ struct TreeBuilder {
         node.state = instance.state;
         node.context.type = def.type;
         node.context.id = instance.id;
+        node.context.instance = uri;
         node.context.vars = parentVars;  // ancestors' variables ...
         for (const auto& var : instance.vars)
             node.context.vars[var.first] = var.second;  // ... overridden by the instance's

@@ -118,7 +118,7 @@
     },
     "Drive": {
       "schema": "Drive.v1_22_0",
-      "implemented": false,
+      "implemented": true,
       "parent": "Chassis",
       "collection": {
         "property": "Drives",
@@ -137,7 +137,7 @@
     },
     "DriveMetrics": {
       "schema": "DriveMetrics.v1_4_0",
-      "implemented": false,
+      "implemented": true,
       "parent": "Drive",
       "singleton": {
         "property": "Metrics",
@@ -150,7 +150,7 @@
     },
     "EthernetInterface": {
       "schema": "EthernetInterface.v1_12_6",
-      "implemented": false,
+      "implemented": true,
       "parent": "ComputerSystem",
       "collection": {
         "property": "EthernetInterfaces",
@@ -167,7 +167,7 @@
     },
     "NetworkAdapter": {
       "schema": "NetworkAdapter.v1_14_0",
-      "implemented": false,
+      "implemented": true,
       "parent": "Chassis",
       "collection": {
         "property": "NetworkAdapters",
@@ -183,7 +183,7 @@
     },
     "Port": {
       "schema": "Port.v1_20_0",
-      "implemented": false,
+      "implemented": true,
       "parent": "NetworkAdapter",
       "collection": {
         "property": "Ports",
@@ -200,7 +200,7 @@
     },
     "PortMetrics": {
       "schema": "PortMetrics.v1_9_1",
-      "implemented": false,
+      "implemented": true,
       "parent": "Port",
       "singleton": {
         "property": "Metrics",
@@ -213,7 +213,7 @@
     },
     "Sensor": {
       "schema": "Sensor.v1_14_0",
-      "implemented": false,
+      "implemented": true,
       "parent": "Chassis",
       "collection": {
         "property": "Sensors",

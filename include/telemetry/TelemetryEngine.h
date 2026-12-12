@@ -34,8 +34,11 @@ struct ResourceContext {
     std::string type;  // Redfish resource type, e.g. "Processor"
     std::string id;    // e.g. "CPU0"
     std::map<std::string, std::string> vars;
+    // Unique instance key (the resource URI).  Needed because Ids are unique
+    // only within a collection: every PortMetrics resource has Id "Metrics".
+    std::string instance;
 
-    std::string key() const { return type + "/" + id; }
+    std::string key() const { return instance.empty() ? type + "/" + id : instance; }
     std::string var(const std::string& name) const
     {
         const auto it = vars.find(name);

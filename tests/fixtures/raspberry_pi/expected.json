@@ -2,10 +2,23 @@
   "_comment": "Exact responses expected from this fixture tree (tests/integration/run_integration.py). Values trace to files under this directory; see tests/fixtures/README.md.",
   "resources": {
     "/redfish/v1": {
-      "present": { "Id": "RootService", "RedfishVersion": "1.6.0", "UUID": "f4d0a33b-db81-5ab8-a079-bf39447b9426" },
-      "absent": ["SessionService", "AccountService", "UpdateService", "Managers"]
+      "present": {
+        "Id": "RootService",
+        "RedfishVersion": "1.6.0",
+        "UUID": "f4d0a33b-db81-5ab8-a079-bf39447b9426"
+      },
+      "absent": [
+        "SessionService",
+        "AccountService",
+        "UpdateService",
+        "Managers"
+      ]
     },
-    "/redfish/v1/Systems": { "members": ["/redfish/v1/Systems/1"] },
+    "/redfish/v1/Systems": {
+      "members": [
+        "/redfish/v1/Systems/1"
+      ]
+    },
     "/redfish/v1/Systems/1": {
       "present": {
         "UUID": "3f2b8c1e-5d4a-4e6b-9c7d-1a2b3c4d5e6f",
@@ -17,19 +30,37 @@
         "SystemType": "Physical",
         "Status.State": "Enabled"
       },
-      "absent": ["BiosVersion", "Status.Health", "Memory", "Storage", "EthernetInterfaces"]
+      "absent": [
+        "BiosVersion",
+        "Status.Health",
+        "Memory",
+        "Storage"
+      ]
     },
-    "/redfish/v1/Chassis": { "members": ["/redfish/v1/Chassis/1"] },
+    "/redfish/v1/Chassis": {
+      "members": [
+        "/redfish/v1/Chassis/1"
+      ]
+    },
     "/redfish/v1/Chassis/1": {
       "present": {
         "Manufacturer": "Raspberry Pi",
         "Model": "Raspberry Pi 3 Model B Rev 1.2",
         "SerialNumber": "00000000a1b2c3d4",
-        "ChassisType": "Card"
+        "ChassisType": "Card",
+        "Status.State": "Enabled"
       },
-      "absent": ["Sensors", "NetworkAdapters", "Thermal", "Power"]
+      "absent": [
+        "Thermal",
+        "Power",
+        "Memory"
+      ]
     },
-    "/redfish/v1/Systems/1/Processors": { "members": ["/redfish/v1/Systems/1/Processors/CPU0"] },
+    "/redfish/v1/Systems/1/Processors": {
+      "members": [
+        "/redfish/v1/Systems/1/Processors/CPU0"
+      ]
+    },
     "/redfish/v1/Systems/1/Processors/CPU0": {
       "present": {
         "Manufacturer": "ARM Limited",
@@ -46,11 +77,116 @@
       }
     },
     "/redfish/v1/Systems/1/Processors/CPU0/ProcessorMetrics": {
-      "present": { "Id": "ProcessorMetrics", "OperatingSpeedMHz": 1200 },
-      "absent": ["ThermalLimitThrottleDuration", "PowerLimitThrottleDuration"]
+      "present": {
+        "Id": "ProcessorMetrics",
+        "OperatingSpeedMHz": 1200
+      },
+      "absent": [
+        "ThermalLimitThrottleDuration",
+        "PowerLimitThrottleDuration"
+      ]
     },
-    "/redfish/v1/Systems/1/Processors/4": { "status": 404 },
-    "/redfish/v1/Systems/1/Memory": { "status": 404 }
+    "/redfish/v1/Systems/1/Processors/4": {
+      "status": 404
+    },
+    "/redfish/v1/Systems/1/Memory": {
+      "status": 404
+    },
+    "/redfish/v1/Chassis/1/Sensors": {
+      "members": [
+        "/redfish/v1/Chassis/1/Sensors/SoC_Temp"
+      ]
+    },
+    "/redfish/v1/Chassis/1/Sensors/SoC_Temp": {
+      "present": {
+        "Reading": 46.16,
+        "ReadingType": "Temperature",
+        "ReadingUnits": "Cel",
+        "PhysicalContext": "CPU"
+      },
+      "absent": [
+        "Thresholds",
+        "Status.Health"
+      ]
+    },
+    "/redfish/v1/Systems/1/EthernetInterfaces": {
+      "members": [
+        "/redfish/v1/Systems/1/EthernetInterfaces/eth0",
+        "/redfish/v1/Systems/1/EthernetInterfaces/wlan0"
+      ]
+    },
+    "/redfish/v1/Systems/1/EthernetInterfaces/eth0": {
+      "present": {
+        "MACAddress": "b8:27:eb:00:00:01",
+        "PermanentMACAddress": "b8:27:eb:00:00:01",
+        "LinkStatus": "NoLink"
+      },
+      "null": [
+        "SpeedMbps",
+        "FullDuplex"
+      ]
+    },
+    "/redfish/v1/Systems/1/EthernetInterfaces/wlan0": {
+      "present": {
+        "MACAddress": "b8:27:eb:00:00:02",
+        "LinkStatus": "LinkUp"
+      },
+      "absent": [
+        "SpeedMbps",
+        "FullDuplex"
+      ]
+    },
+    "/redfish/v1/Chassis/1/NetworkAdapters": {
+      "members": [
+        "/redfish/v1/Chassis/1/NetworkAdapters/1-1.1_1.0",
+        "/redfish/v1/Chassis/1/NetworkAdapters/mmc1_0001_1"
+      ]
+    },
+    "/redfish/v1/Chassis/1/NetworkAdapters/1-1.1_1.0/Ports/eth0/Metrics": {
+      "present": {
+        "RXBytes": 452540,
+        "TXBytes": 311469,
+        "RXErrors": 0,
+        "TXErrors": 0,
+        "Networking.RXFrames": 4027,
+        "Networking.TXFrames": 2168,
+        "Networking.TXDiscards": 10
+      }
+    },
+    "/redfish/v1/Chassis/1/NetworkAdapters/mmc1_0001_1/Ports/wlan0/Metrics": {
+      "present": {
+        "RXBytes": 5178953,
+        "TXBytes": 67100132,
+        "Networking.TXDiscards": 3
+      }
+    },
+    "/redfish/v1/Chassis/1/Drives": {
+      "members": [
+        "/redfish/v1/Chassis/1/Drives/mmcblk0"
+      ]
+    },
+    "/redfish/v1/Chassis/1/Drives/mmcblk0": {
+      "present": {
+        "SerialNumber": "0x00a1b2c3",
+        "CapacityBytes": 63864569856,
+        "MediaType": "SSD"
+      },
+      "absent": [
+        "Model",
+        "Manufacturer",
+        "Revision",
+        "Protocol"
+      ]
+    },
+    "/redfish/v1/Chassis/1/Drives/mmcblk0/Metrics": {
+      "present": {
+        "ReadIOKiBytes": 442173,
+        "WriteIOKiBytes": 7020
+      }
+    },
+    "/redfish/v1/Chassis/1/Drives/zram0": {
+      "status": 404
+    }
   },
   "redirects": {
     "/redfish/v1/Systems/1/Processors/0": "/redfish/v1/Systems/1/Processors/CPU0",

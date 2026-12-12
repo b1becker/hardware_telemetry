@@ -105,7 +105,7 @@ TEST(directory_listing_is_sorted_and_filtered)
 TEST(canonical_resolves_symlinks_inside_root)
 {
     TempTree tree;
-    tree.write("/sys/devices/platform/soc/usb1/1-1/net/eth0/address", "b8:27:eb:d0:b0:0f\n");
+    tree.write("/sys/devices/platform/soc/usb1/1-1/net/eth0/address", "b8:27:eb:00:00:01\n");
     tree.symlink("../../devices/platform/soc/usb1/1-1/net/eth0", "/sys/class/net/eth0");
     RootedFileSystem fs(tree.root());
     const auto resolved = fs.canonical("/sys/class/net/eth0");

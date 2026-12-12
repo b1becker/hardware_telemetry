@@ -48,7 +48,12 @@ private:
 // True when an Id is safe to place in a URI segment.
 bool isValidResourceId(const std::string& id);
 
-// Exposed for unit tests.
+// Built-in mechanisms, exposed for unit tests.
 std::vector<DiscoveredInstance> discoverProcessors(const Platform& platform);
+std::vector<DiscoveredInstance> discoverTemperatureSensors(const Platform& platform);
+std::vector<DiscoveredInstance> discoverNetworkInterfaces(const Platform& platform);
+std::vector<DiscoveredInstance> discoverNetworkAdapters(const Platform& platform);
+std::vector<DiscoveredInstance> discoverNetworkPorts(const Platform& platform, const std::string& adapterPath);
+std::vector<DiscoveredInstance> discoverDrives(const Platform& platform);
 
 }  // namespace hwtel

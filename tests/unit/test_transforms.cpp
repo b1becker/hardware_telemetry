@@ -84,7 +84,7 @@ TEST(network_normalization)
     CHECK_EQ(valueOf<std::string>(apply("operstate_to_link_status", "up")), std::string("LinkUp"));
     CHECK_EQ(valueOf<std::string>(apply("operstate_to_link_status", "down")), std::string("NoLink"));
     CHECK_EQ(apply("operstate_to_link_status", "unknown").availability, Availability::Unavailable);
-    CHECK_EQ(valueOf<std::string>(apply("mac_address", "B8:27:EB:D0:B0:0F")), std::string("b8:27:eb:d0:b0:0f"));
+    CHECK_EQ(valueOf<std::string>(apply("mac_address", "B8:27:EB:00:00:01")), std::string("b8:27:eb:00:00:01"));
     CHECK_EQ(apply("mac_address", "00:00:00:00:00:00").availability, Availability::Unsupported);
     CHECK_EQ(apply("mac_address", "b8:27:eb").availability, Availability::InvalidData);
 }

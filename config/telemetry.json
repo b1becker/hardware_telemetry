@@ -518,13 +518,13 @@
         "type": "string",
         "nullable": true,
         "refresh": "inventory",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "{devicePath}/device/model", "transform": "text" },
           { "reader": "file", "path": "{devicePath}/device/name", "transform": "text", "note": "Candidate for MMC/SD (product name)." }
         ],
-        "notes": "Pending drive discovery. Pi audit: mmcblk0/device/model absent."
+        "notes": "Pi audit: mmcblk0/device/model absent, so Model is omitted on that device."
       },
       "Manufacturer": {
         "checklist": "7.1",
@@ -532,12 +532,12 @@
         "type": "string",
         "nullable": true,
         "refresh": "inventory",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "{devicePath}/device/vendor", "transform": "text" }
         ],
-        "notes": "Pending drive discovery. NVMe has no vendor attribute; MMC reports only a numeric manfid."
+        "notes": "NVMe has no vendor attribute; MMC reports only a numeric manfid. Both are omitted rather than guessed."
       },
       "SerialNumber": {
         "checklist": "7.1",
@@ -545,12 +545,12 @@
         "type": "string",
         "nullable": true,
         "refresh": "inventory",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "{devicePath}/device/serial", "transform": "text", "verified": true }
         ],
-        "notes": "Pending drive discovery. Pi audit: mmcblk0/device/serial = 0xde8c55f4."
+        "notes": "Pi audit: mmcblk0/device/serial present (MMC CID serial, hexadecimal)."
       },
       "Revision": {
         "checklist": "7.1",
@@ -558,14 +558,14 @@
         "type": "string",
         "nullable": true,
         "refresh": "inventory",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "absent", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "{devicePath}/device/firmware_rev", "transform": "text", "note": "NVMe controller firmware." },
           { "reader": "file", "path": "{devicePath}/device/rev", "transform": "text", "note": "SCSI/SATA." },
           { "reader": "file", "path": "{devicePath}/device/fwrev", "transform": "text", "note": "Candidate for MMC/SD." }
         ],
-        "notes": "Pending drive discovery."
+        "notes": "Block devices with a backing device (discovery 'drives'); loop, zram, ram, dm, md, nbd and sr are excluded."
       },
       "CapacityBytes": {
         "checklist": "7.1",
@@ -574,13 +574,13 @@
         "nullable": true,
         "unit": "By",
         "refresh": "inventory",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "/sys/block/{device}/size", "transform": "sectors_to_bytes", "verified": true,
             "note": "Always 512-byte units, regardless of the logical block size." }
         ],
-        "notes": "Pending drive discovery."
+        "notes": "Block devices with a backing device (discovery 'drives'); loop, zram, ram, dm, md, nbd and sr are excluded."
       },
       "MediaType": {
         "checklist": "7.1",
@@ -589,13 +589,13 @@
         "enum": ["HDD", "SSD", "SMR"],
         "nullable": true,
         "refresh": "inventory",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "/sys/block/{device}/queue/rotational", "transform": "rotational_to_media_type",
             "note": "0 = non-rotational (SSD), 1 = rotational (HDD). Some USB bridges report 1 for flash." }
         ],
-        "notes": "Pending drive discovery and transform."
+        "notes": "queue/rotational 0 -> SSD, 1 -> HDD."
       },
       "Protocol": {
         "checklist": "7.1",
@@ -604,12 +604,12 @@
         "enum": ["NVMe", "SATA", "SAS", "USB", "eMMC"],
         "nullable": true,
         "refresh": "inventory",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "untested", "x86_64": "untested" },
         "sources": [
           { "reader": "context", "key": "protocol", "note": "From discovery: nvme*, sd* on ata/usb transport, mmcblk* (eMMC; SD cards use the same MMC protocol family)." }
         ],
-        "notes": "Pending drive discovery."
+        "notes": "Block devices with a backing device (discovery 'drives'); loop, zram, ram, dm, md, nbd and sr are excluded."
       }
     },
 
@@ -672,13 +672,13 @@
         "nullable": true,
         "unit": "KiBy",
         "refresh": "storage_io",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "field", "path": "/sys/block/{device}/stat", "index": 2, "transform": "sectors_to_kib", "verified": true,
             "note": "Sectors read (512-byte units), cumulative since boot; 64-bit on 64-bit kernels." }
         ],
-        "notes": "Pending drive discovery."
+        "notes": "Block devices with a backing device (discovery 'drives'); loop, zram, ram, dm, md, nbd and sr are excluded."
       },
       "WriteIOKiBytes": {
         "checklist": "7.2",
@@ -687,12 +687,12 @@
         "nullable": true,
         "unit": "KiBy",
         "refresh": "storage_io",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "field", "path": "/sys/block/{device}/stat", "index": 6, "transform": "sectors_to_kib", "verified": true }
         ],
-        "notes": "Pending drive discovery."
+        "notes": "Block devices with a backing device (discovery 'drives'); loop, zram, ram, dm, md, nbd and sr are excluded."
       },
       "NVMeSMART.CompositeTemperatureCelsius": {
         "checklist": "7.3", "requirement": "Required", "type": "number", "nullable": true, "unit": "Cel",
@@ -787,12 +787,12 @@
         "type": "string",
         "nullable": true,
         "refresh": "network",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "/sys/class/net/{interface}/address", "transform": "mac_address", "verified": true }
         ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "PermanentMACAddress": {
         "checklist": "8.1",
@@ -800,13 +800,13 @@
         "type": "string",
         "nullable": true,
         "refresh": "inventory",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "command", "command": "ethtool", "args": ["-P", "{interface}"], "transform": "ethtool_permanent_address", "verified": true,
-            "note": "ETHTOOL_GPERMADDR; Pi audit printed 'Permanent address: b8:27:eb:d0:b0:0f'. 'not set' means unsupported." }
+            "note": "ETHTOOL_GPERMADDR; Pi audit printed 'Permanent address: b8:27:eb:00:00:01'. 'not set' means unsupported." }
         ],
-        "notes": "Pending network discovery and ethtool allowlisting."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces'); ethtool is allowlisted and run with a fixed argument vector."
       },
       "LinkStatus": {
         "checklist": "8.1",
@@ -815,12 +815,12 @@
         "enum": ["LinkUp", "NoLink", "LinkDown"],
         "nullable": true,
         "refresh": "network",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "/sys/class/net/{interface}/operstate", "transform": "operstate_to_link_status", "verified": true }
         ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "SpeedMbps": {
         "checklist": "8.1",
@@ -829,14 +829,14 @@
         "nullable": true,
         "unit": "Mbit/s",
         "refresh": "network",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "/sys/class/net/{interface}/speed", "transform": "link_speed_mbps", "verified": true,
             "when": { "context": { "wireless": "false" } },
             "note": "-1 (link down) is reported as null, not a negative speed. Wireless interfaces return EINVAL and are excluded." }
         ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "FullDuplex": {
         "checklist": "8.1",
@@ -844,140 +844,140 @@
         "type": "boolean",
         "nullable": true,
         "refresh": "network",
-        "status": "pending",
+        "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "/sys/class/net/{interface}/duplex", "transform": "duplex_to_bool", "verified": true,
             "when": { "context": { "wireless": "false" } } }
         ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       }
     },
 
     "PortMetrics": {
       "RXBytes": {
         "checklist": "8.2", "requirement": "Required", "type": "integer", "nullable": true, "unit": "By",
-        "refresh": "network", "status": "pending",
+        "refresh": "network", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_bytes", "transform": "u64", "verified": true,
                        "note": "Cumulative since the driver was loaded (normally boot); 64-bit counters on 64-bit kernels." } ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "TXBytes": {
         "checklist": "8.2", "requirement": "Required", "type": "integer", "nullable": true, "unit": "By",
-        "refresh": "network", "status": "pending",
+        "refresh": "network", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/tx_bytes", "transform": "u64", "verified": true } ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "RXErrors": {
         "checklist": "8.2", "requirement": "Required", "type": "integer", "nullable": true,
-        "refresh": "network", "status": "pending",
+        "refresh": "network", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_errors", "transform": "u64", "verified": true } ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "TXErrors": {
         "checklist": "8.2", "requirement": "Required", "type": "integer", "nullable": true,
-        "refresh": "network", "status": "pending",
+        "refresh": "network", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/tx_errors", "transform": "u64", "verified": true } ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "Networking.RXFrames": {
         "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
-        "refresh": "network", "status": "pending",
+        "refresh": "network", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_packets", "transform": "u64", "verified": true,
                        "note": "Packets successfully received; for Ethernet one packet is one frame." } ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "Networking.TXFrames": {
         "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
-        "refresh": "network", "status": "pending",
+        "refresh": "network", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/tx_packets", "transform": "u64", "verified": true } ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "Networking.RXDiscards": {
         "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
-        "refresh": "network", "status": "pending",
+        "refresh": "network", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_dropped", "transform": "u64", "verified": true } ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "Networking.TXDiscards": {
         "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
-        "refresh": "network", "status": "pending",
+        "refresh": "network", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/tx_dropped", "transform": "u64", "verified": true } ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       },
       "Networking.RXFCSErrors": {
         "checklist": "8.2", "requirement": "Conditional", "type": "integer", "nullable": true,
-        "refresh": "network", "status": "pending",
+        "refresh": "network", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "/sys/class/net/{interface}/statistics/rx_crc_errors", "transform": "u64", "verified": true } ],
-        "notes": "Pending network discovery."
+        "notes": "Interfaces backed by a device (discovery 'network_interfaces' / 'network_ports'); lo, bridges and virtual links are excluded."
       }
     },
 
     "Sensor": {
       "Reading": {
         "checklist": "9.1", "requirement": "Required", "type": "number", "nullable": true,
-        "refresh": "sensor", "status": "pending",
+        "refresh": "sensor", "status": "implemented",
         "verification": { "raspberry_pi": "verified", "x86_64": "untested" },
         "sources": [
           { "reader": "file", "path": "{sensorPath}/{sensor}", "transform": "millidegc_to_degc", "when": { "context": { "kind": "temperature" } }, "verified": true,
             "note": "Thermal zone 'temp' or hwmon tempN_input, millidegree Celsius." }
         ],
-        "notes": "Pending sensor discovery."
+        "notes": "Temperature sensors from thermal zones and hwmon channels (discovery mechanism 'sensors'); hwmon devices that mirror a thermal zone are skipped."
       },
       "ReadingType": {
         "checklist": "9.1", "requirement": "Required", "type": "enum", "nullable": true,
         "enum": ["Temperature", "Rotational", "Voltage", "Current", "Power", "EnergyJoules"],
-        "refresh": "inventory", "status": "pending",
+        "refresh": "inventory", "status": "implemented",
         "verification": { "raspberry_pi": "fixture", "x86_64": "untested" },
         "sources": [ { "reader": "constant", "value": "Temperature", "when": { "context": { "kind": "temperature" } }, "note": "Fixed by the sensor kind assigned at discovery." } ],
-        "notes": "Pending sensor discovery."
+        "notes": "Temperature sensors from thermal zones and hwmon channels (discovery mechanism 'sensors'); hwmon devices that mirror a thermal zone are skipped."
       },
       "ReadingUnits": {
         "checklist": "9.1", "requirement": "Required", "type": "string", "nullable": true,
-        "refresh": "inventory", "status": "pending",
+        "refresh": "inventory", "status": "implemented",
         "verification": { "raspberry_pi": "fixture", "x86_64": "untested" },
         "sources": [ { "reader": "constant", "value": "Cel", "when": { "context": { "kind": "temperature" } }, "note": "UCUM unit for the normalized reading." } ],
-        "notes": "Pending sensor discovery."
+        "notes": "Temperature sensors from thermal zones and hwmon channels (discovery mechanism 'sensors'); hwmon devices that mirror a thermal zone are skipped."
       },
       "PhysicalContext": {
         "checklist": "9.1", "requirement": "Required", "type": "enum", "nullable": true,
         "enum": ["CPU", "SystemBoard", "StorageDevice", "Memory", "GPU", "Fan", "Intake", "Room", "NetworkingDevice", "Chassis"],
-        "refresh": "inventory", "status": "pending",
+        "refresh": "inventory", "status": "implemented",
         "verification": { "raspberry_pi": "fixture", "x86_64": "untested" },
         "sources": [ { "reader": "context", "key": "physicalContext" } ],
-        "notes": "Pending sensor discovery."
+        "notes": "Temperature sensors from thermal zones and hwmon channels (discovery mechanism 'sensors'); hwmon devices that mirror a thermal zone are skipped."
       },
       "ReadingTime": {
         "checklist": "9.1", "requirement": "Required", "type": "date-time", "nullable": true,
-        "refresh": "sensor", "status": "pending",
+        "refresh": "sensor", "status": "implemented",
         "verification": { "raspberry_pi": "fixture", "x86_64": "untested" },
         "sources": [ { "reader": "function", "function": "reading_time", "note": "Acquisition time of Reading." } ],
-        "notes": "Pending sensor discovery."
+        "notes": "Temperature sensors from thermal zones and hwmon channels (discovery mechanism 'sensors'); hwmon devices that mirror a thermal zone are skipped."
       },
       "Thresholds.UpperCaution.Reading": {
         "checklist": "9.1", "requirement": "Conditional", "type": "number", "nullable": true,
-        "refresh": "inventory", "status": "pending",
+        "refresh": "inventory", "status": "implemented",
         "verification": { "raspberry_pi": "untested", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "{cautionFile}", "transform": "millidegc_to_degc", "when": { "context": { "kind": "temperature" } },
                        "note": "hwmon tempN_max, or a thermal-zone 'passive'/'hot' trip point." } ],
-        "notes": "Pending sensor discovery."
+        "notes": "Temperature sensors from thermal zones and hwmon channels (discovery mechanism 'sensors'); hwmon devices that mirror a thermal zone are skipped."
       },
       "Thresholds.UpperCritical.Reading": {
         "checklist": "9.1", "requirement": "Conditional", "type": "number", "nullable": true,
-        "refresh": "inventory", "status": "pending",
+        "refresh": "inventory", "status": "implemented",
         "verification": { "raspberry_pi": "untested", "x86_64": "untested" },
         "sources": [ { "reader": "file", "path": "{criticalFile}", "transform": "millidegc_to_degc", "when": { "context": { "kind": "temperature" } },
                        "note": "hwmon tempN_crit, or a thermal-zone 'critical' trip point." } ],
-        "notes": "Pending sensor discovery."
+        "notes": "Temperature sensors from thermal zones and hwmon channels (discovery mechanism 'sensors'); hwmon devices that mirror a thermal zone are skipped."
       }
     }
   }

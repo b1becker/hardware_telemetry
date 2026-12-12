@@ -225,7 +225,7 @@ CollectionResult derivedServiceUuid(const FunctionCall& call)
 {
     static const std::array<std::uint8_t, 16> kNamespace = {
         0x6b, 0x1d, 0x2f, 0x4e, 0x93, 0x0a, 0x4c, 0x55, 0xa1, 0x7e, 0x3d, 0x20, 0x8f, 0x61, 0xc4, 0x02};
-    const ResourceContext system{"ComputerSystem", "1", {}};
+    const ResourceContext system{"ComputerSystem", "1", {}, {}};
     const CollectionResult systemUuid = call.engine.collectProperty(system, "UUID");
     if (!systemUuid.ok())
         return systemUuid.failed(systemUuid.availability, "system UUID unavailable");

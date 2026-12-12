@@ -2,7 +2,10 @@
   "_comment": "Exact responses expected from this SYNTHETIC fixture tree (not captured from real hardware); see tests/fixtures/README.md.",
   "resources": {
     "/redfish/v1": {
-      "present": { "Id": "RootService", "UUID": "ad02fef0-3d70-54c4-837e-0839db184078" }
+      "present": {
+        "Id": "RootService",
+        "UUID": "ad02fef0-3d70-54c4-837e-0839db184078"
+      }
     },
     "/redfish/v1/Systems/1": {
       "present": {
@@ -16,10 +19,21 @@
       }
     },
     "/redfish/v1/Chassis/1": {
-      "present": { "Manufacturer": "Intel Corporation", "Model": "NUC8i5BEH", "ChassisType": "StandAlone" },
-      "absent": ["SerialNumber"]
+      "present": {
+        "Manufacturer": "Intel Corporation",
+        "Model": "NUC8i5BEH",
+        "ChassisType": "StandAlone",
+        "Status.HealthRollup": "OK"
+      },
+      "absent": [
+        "SerialNumber"
+      ]
     },
-    "/redfish/v1/Systems/1/Processors": { "members": ["/redfish/v1/Systems/1/Processors/CPU0"] },
+    "/redfish/v1/Systems/1/Processors": {
+      "members": [
+        "/redfish/v1/Systems/1/Processors/CPU0"
+      ]
+    },
     "/redfish/v1/Systems/1/Processors/CPU0": {
       "present": {
         "Manufacturer": "Intel(R) Corporation",
@@ -31,10 +45,95 @@
         "MaxSpeedMHz": 3800,
         "OperatingSpeedMHz": 2900
       },
-      "absent": ["Throttled", "ThrottleCauses"]
+      "absent": [
+        "Throttled",
+        "ThrottleCauses"
+      ]
     },
     "/redfish/v1/Systems/1/Processors/CPU0/ProcessorMetrics": {
-      "present": { "OperatingSpeedMHz": 2900, "ThermalLimitThrottleDuration": "PT12.345S" }
+      "present": {
+        "OperatingSpeedMHz": 2900,
+        "ThermalLimitThrottleDuration": "PT12.345S"
+      }
+    },
+    "/redfish/v1/Chassis/1/Sensors": {
+      "members": [
+        "/redfish/v1/Chassis/1/Sensors/ACPI_Zone_Temp",
+        "/redfish/v1/Chassis/1/Sensors/CPU_Package_Temp",
+        "/redfish/v1/Chassis/1/Sensors/coretemp_Package_id_0",
+        "/redfish/v1/Chassis/1/Sensors/coretemp_Core_0",
+        "/redfish/v1/Chassis/1/Sensors/coretemp_Core_1",
+        "/redfish/v1/Chassis/1/Sensors/coretemp_Core_2",
+        "/redfish/v1/Chassis/1/Sensors/coretemp_Core_3",
+        "/redfish/v1/Chassis/1/Sensors/nvme_Composite"
+      ]
+    },
+    "/redfish/v1/Chassis/1/Sensors/CPU_Package_Temp": {
+      "present": {
+        "Reading": 52.0,
+        "PhysicalContext": "CPU"
+      },
+      "absent": [
+        "Thresholds",
+        "Status.Health"
+      ]
+    },
+    "/redfish/v1/Chassis/1/Sensors/ACPI_Zone_Temp": {
+      "present": {
+        "Reading": 27.8,
+        "Thresholds.UpperCritical.Reading": 119.0,
+        "Status.Health": "OK"
+      },
+      "absent": [
+        "PhysicalContext",
+        "Thresholds.UpperCaution"
+      ]
+    },
+    "/redfish/v1/Chassis/1/Sensors/nvme_Composite": {
+      "present": {
+        "Reading": 38.85,
+        "Thresholds.UpperCaution.Reading": 81.85,
+        "Thresholds.UpperCritical.Reading": 84.85,
+        "Status.Health": "OK"
+      }
+    },
+    "/redfish/v1/Systems/1/EthernetInterfaces/eno1": {
+      "present": {
+        "LinkStatus": "LinkUp",
+        "SpeedMbps": 1000,
+        "FullDuplex": true,
+        "PermanentMACAddress": "94:c6:91:00:00:01"
+      }
+    },
+    "/redfish/v1/Chassis/1/NetworkAdapters": {
+      "members": [
+        "/redfish/v1/Chassis/1/NetworkAdapters/0000_00_1f.6"
+      ]
+    },
+    "/redfish/v1/Chassis/1/NetworkAdapters/0000_00_1f.6/Ports/eno1/Metrics": {
+      "present": {
+        "RXBytes": 123456789,
+        "Networking.RXDiscards": 12
+      }
+    },
+    "/redfish/v1/Chassis/1/Drives/nvme0n1": {
+      "present": {
+        "Model": "Synthetic NVMe SSD 500GB",
+        "SerialNumber": "SYN0000000001",
+        "Revision": "SYN00001",
+        "CapacityBytes": 500107862016,
+        "MediaType": "SSD",
+        "Protocol": "NVMe"
+      },
+      "absent": [
+        "Manufacturer"
+      ]
+    },
+    "/redfish/v1/Chassis/1/Drives/nvme0n1/Metrics": {
+      "present": {
+        "ReadIOKiBytes": 4000000,
+        "WriteIOKiBytes": 3000000
+      }
     }
   },
   "redirects": {
